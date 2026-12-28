@@ -1,0 +1,157 @@
+package exiles.pages;
+
+import java.io.*;
+import java.nio.file.*;
+import java.util.Locale;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.*;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import com.mojang.blaze3d.platform.InputConstants;
+import org.lwjgl.sdl.SDLProperties;
+import org.lwjgl.sdl.SDLVideo;
+
+public final class PageScreen extends Screen {
+    private static KeyMapping mapKey, wikiKey, settingsKey;
+    private static boolean settingsRequested;
+    private static String requestedPage;
+    private final String page;
+    private Process host;
+    private Path executable;
+    private String error;
+    private volatile String hostMessage;
+    private boolean started;
+
+    PageScreen(String page) {
+        super(Component.literal(page.equals("worldmap") ? "MineBounds Map" : "Exiles Wiki"));
+        this.page=page;
+    }
+    public static void register() {
+        var category=KeyMapping.Category.register(net.minecraft.resources.Identifier.fromNamespaceAndPath("exiles_utilities","main"));
+        exiles.combat.TipVisibility.registerKeys(category);
+        ItemWiki.register(category);
+        exiles.social.SocialChat.register(category);
+        settingsKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.exileutilities.settings",InputConstants.UNKNOWN.getValue(),category));
+        mapKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.exileutilities.map", InputConstants.KEY_F7, category));
+        wikiKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.exileutilities.wiki", InputConstants.KEY_F8, category));
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            ItemWiki.tick(mc);
+            AuctionSearch.tick(mc);
+            if((settingsKey.consumeClick() && mc.gui.screen()==null) || settingsRequested){
+                settingsRequested=false;
+                if(exiles.combat.CombatHud.on(mc))mc.gui.setScreen(new exiles.timers.UtilitySettingsScreen());
+                else if(mc.player!=null)mc.player.sendSystemMessage(Component.literal("Join Exiles to open utility settings."));
+            }
+            var cfg=exiles.timers.Settings.active;
+            boolean map = mapKey.consumeClick() && cfg.enabled(exiles.timers.Settings.Feature.MAP_KEY);
+            boolean wiki = wikiKey.consumeClick() && cfg.enabled(exiles.timers.Settings.Feature.WIKI_KEY);
+            if (map || wiki) {
+                if (mc.level != null && mc.gui.screen() == null) requestedPage = map ? "worldmap" : "wiki";
+            }
+            if (requestedPage != null) {
+                String target = requestedPage;
+                requestedPage = null;
+                if (mc.level != null) mc.gui.setScreen(new PageScreen(target));
+            }
+        });
+    }
+    public static void open(String page) {
+        requestedPage = page;
+    }
+    public static void openSettings(){settingsRequested=true;}
+
+    @Override protected void init() {
+        if (started) return;
+        started = true;
+        try {
+            if (!System.getProperty("os.name","").toLowerCase(Locale.ROOT).startsWith("windows"))
+                throw new IOException("This embedded view requires Windows.");
+            var path=FabricLoader.getInstance().getGameDir().resolve("exileutilities/webview");
+            Files.createDirectories(path);
+            executable=Files.createTempDirectory("ExileUtilities-PageHost-").resolve("PageHost.exe");
+            try (var in=PageScreen.class.getResourceAsStream("/native/windows/PageHost.exe")) {
+                if(in==null) throw new IOException("Embedded page host is missing.");
+                Files.copy(in, executable);
+            }
+            long hwnd=SDLProperties.SDL_GetPointerProperty(SDLVideo.SDL_GetWindowProperties(Minecraft.getInstance().getWindow().handle()), SDLVideo.SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0L);
+            host=new ProcessBuilder(executable.toString(),Long.toString(hwnd),page,path.toAbsolutePath().toString(),
+                    Boolean.toString(exiles.pins.ChartedSupport.available()))
+                    .directory(executable.getParent().toFile()).start();
+            Process running=host;
+            var connection=Minecraft.getInstance().getConnection();
+            Thread.ofVirtual().start(()->{
+                try(var stream=running.getErrorStream()){
+                    byte[] message=stream.readNBytes(1024);
+                    if(message.length>0)hostMessage=new String(message,java.nio.charset.StandardCharsets.UTF_8).strip();
+                    stream.transferTo(OutputStream.nullOutputStream());
+                }catch(IOException ignored){}
+            });
+            Thread.ofVirtual().start(()->{
+                try(var reader=running.inputReader(java.nio.charset.StandardCharsets.UTF_8)){
+                    String line;
+                    while((line=reader.readLine())!=null){
+                        if(!line.startsWith("EU_PIN ") || line.length()>1024)continue;
+                        String payload=new String(java.util.Base64.getDecoder().decode(line.substring(7)),java.nio.charset.StandardCharsets.UTF_8);
+                        var mc=Minecraft.getInstance();
+                        mc.execute(()->{
+                            if((mc.gui.screen()!=this && !ItemWiki.owns(this)) || mc.player==null || mc.getConnection()!=connection)return;
+                            String result;
+                            try{result=exiles.pins.ChartedSupport.select(payload);}
+                            catch(RuntimeException e){result="Could not set that Charted waypoint.";}
+                            mc.player.sendSystemMessage(Component.literal(result));
+                        });
+                    }
+                }catch(IOException | IllegalArgumentException ignored){}
+            });
+            Path temp=executable;
+            host.onExit().thenRun(() -> cleanHost(temp));
+        } catch(Exception e) {
+            error=e.getMessage();
+            if(executable!=null && host==null)cleanHost(executable);
+        }
+    }
+    private static void cleanHost(Path path){
+        try{Files.deleteIfExists(path);Files.deleteIfExists(path.getParent());}
+        catch(IOException ignored){path.getParent().toFile().deleteOnExit();path.toFile().deleteOnExit();}
+    }
+    @Override public void tick() {
+        if(host==null || host.isAlive()) return;
+        if(host.exitValue()==0) { onClose();return; }
+        error=hostMessage;
+        if(error==null)error="The embedded browser could not start.";
+        host=null;
+    }
+    @Override public void removed() {
+        if(host!=null && host.isAlive())host.destroy();
+        super.removed();
+    }
+    @Override public void onClose(){
+        if(ItemWiki.owns(this))ItemWiki.close();
+        else super.onClose();
+    }
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        double x = event.x(), y = event.y();
+        if (x < width * .05 || x >= width * .95 || y < height * .05 || y >= height * .95) {
+            onClose();
+            return true;
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+    @Override public boolean isPauseScreen(){return false;}
+    @Override public void extractRenderState(GuiGraphicsExtractor g) {
+        var font=Minecraft.getInstance().font;
+        g.fill(width/20,height/20,width-width/20,height-height/20,0xff111d25);
+        g.centeredText(font,getTitle(),width/2,height/2-16,0xfff2f8fa);
+        g.centeredText(font,error==null?"Opening…":error,width/2,height/2+2,0xffb8cbd4);
+        g.centeredText(font,"Esc to return",width/2,height/2+22,0xff8ca5ae);
+    }
+}
+
+
+
+
+

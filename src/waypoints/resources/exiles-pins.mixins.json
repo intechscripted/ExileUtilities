@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "minVersion": "0.8.7",
+  "package": "exiles.mixin",
+  "client": [
+    "WaypointMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,61 @@
+name: Prepare draft release
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths:
+      - 'release/**'
+      - 'src/main/resources/fabric.mod.json'
+      - '.github/workflows/draft-release.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: draft-release-${{ github.repository }}
+  cancel-in-progress: false
+jobs:
+  draft:
+    if: github.ref == 'refs/heads/main' || github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Resolve and validate the staged release
+        id: asset
+        run: |
+          set -euo pipefail
+          version=$(python -c 'import json; print(json.load(open("src/main/resources/fabric.mod.json"))["version"])')
+          tag="v$version"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "$tag" ]]; then
+            echo "The Git tag does not match source version $version." >&2
+            exit 1
+          fi
+          python tools/release_assets.py check "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Attach validated files to a draft
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ steps.asset.outputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="$RELEASE_TAG"
+          jar="ExileUtilities-${tag#v}.jar"
+          if info=$(gh release view "$tag" --json isDraft,targetCommitish --jq '[.isDraft, .targetCommitish] | @tsv'); then
+            IFS=$'\t' read -r draft target <<< "$info"
+            if [[ "$draft" != true ]]; then
+              echo "This version has already been published. Increment the version for a new release."
+              exit 0
+            fi
+            if [[ "$target" != "$GITHUB_SHA" ]]; then
+              echo "A draft for this version already targets another commit. Review it before changing assets." >&2
+              exit 1
+            fi
+            gh release upload "$tag" "$jar" SHA256SUMS.txt --clobber
+          else
+            flags=(--target "$GITHUB_SHA")
+            if [[ "$GITHUB_REF_TYPE" == tag ]]; then flags=(--verify-tag); fi
+            gh release create "$tag" "$jar" SHA256SUMS.txt "${flags[@]}" --draft --title "ExileUtilities ${tag#v}" --notes-file Release-notes.md
+          fi

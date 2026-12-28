@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "minVersion": "0.8.7",
+  "package": "exiles.timers.mixin",
+  "client": [
+    "ChartedBookHook",
+    "SharedBookSetting",
+    "ChartedPlayerRules",
+    "ChartedRadarSettings",
+    "ChartedRadarOnboarding",
+    "ChartedLobbyMap",
+    "ChartedIslandTiles"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "plugin": "exiles.pins.ChartedMixinPlugin"
+}

@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "minVersion": "0.8.7",
+  "package": "exiles.timers.mixin",
+  "client": [
+    "MineHud",
+    "SourceTooltip",
+    "HoveredSlotAccess",
+    "HoveredItemTooltip",
+    "AuctionDialogAccess",
+    "AuctionDialogAction",
+    "ChatHoverAccess",
+    "SocialChatHook",
+    "SocialChatScreenHook",
+    "SocialSender",
+    "ProfileCommand"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
