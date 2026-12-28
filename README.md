@@ -10,7 +10,7 @@ ExileUtilities is an open-source, client-side Fabric mod for MineBounds Exiles. 
 
 ## Installation
 
-1. Download **ExileUtilities-1.11.11.jar** from [Releases](https://github.com/intechscripted/ExileUtilities/releases) under **Assets**. The SHA-256 checksum is attached alongside the download.
+1. Download **ExileUtilities-1.11.13.jar** from [Releases](https://github.com/intechscripted/ExileUtilities/releases) under **Assets**. The SHA-256 checksum is attached alongside the download.
 2. Install Minecraft **26.4.1**, Java **25+**, Fabric Loader **0.20.1+** and Fabric API for Minecraft 26.4.1.
 3. Close Minecraft, remove the previous ExileUtilities JAR (and any separate Exiles shared-waypoints helper) from your instance's `mods` folder, and place the new JAR there.
 4. Launch Fabric, join `play.minebounds.com` and type `/eu settings`.
@@ -66,6 +66,10 @@ Right-click detected coordinates to copy them, open the location in Charted, or 
 ![Coordinate context menu with unrelated chat background removed.](docs/previews/chat-coordinate-menu.png)
 
 ### World map and navigation
+
+A live cyan **You** marker shows your own location on the Exiles overworld map, including without Charted. The map centres near you on opening. Select **Find me** to recenter after panning, or toggle **Show my location** in **Map & wiki** settings.
+
+**Fullscreen troubleshooting:** If the map or wiki appears only when you tab out, open **/eu settings > Map & wiki** and set **Page display** to **Windowed**. Minecraft switches back to fullscreen when you close the page. **As game** keeps your usual display mode.
 
 Press **F7** to search the live world map and choose a marker for more information. With Charted installed, **Copy & navigate in Charted** sets the destination in one click.
 

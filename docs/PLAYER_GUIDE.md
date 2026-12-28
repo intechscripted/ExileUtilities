@@ -1,13 +1,13 @@
 # ExileUtilities player guide
 
-> Version 1.11.11 · Minecraft 26.4.1 · Fabric client mod for MineBounds Exiles
+> Version 1.11.13 · Minecraft 26.4.1 · Fabric client mod for MineBounds Exiles
 
 [Installation](#installation) · [Keybinds](#keybinds) · [Wiki and auction](#wiki-and-auction) · [Loot and timers](#loot-and-timers) · [Chat and players](#chat-and-players) · [Map and Charted](#map-and-charted) · [Commands](#command-reference)
 
 ## Installation
 
 1. Install Minecraft **26.4.1**, Java **25+**, Fabric Loader **0.20.1+**, and Fabric API for this Minecraft version.
-2. Download `ExileUtilities-1.11.11.jar` from the [release assets](https://github.com/intechscripted/ExileUtilities/releases). Close Minecraft, remove older ExileUtilities JARs and place the new JAR in your instance's `mods` folder. The waypoint helper is bundled; remove a separately installed `exiles-shared-waypoints-1.0.0.jar`.
+2. Download `ExileUtilities-1.11.13.jar` from the [release assets](https://github.com/intechscripted/ExileUtilities/releases). Close Minecraft, remove older ExileUtilities JARs and place the new JAR in your instance's `mods` folder. The waypoint helper is bundled; remove a separately installed `exiles-shared-waypoints-1.0.0.jar`.
 3. Launch Fabric, join `play.minebounds.com`, and run `/eu settings`.
 
 The embedded wiki and map require 64-bit Windows and the [Microsoft Edge WebView2 Runtime (Evergreen x64)](https://developer.microsoft.com/microsoft-edge/webview2/consumer/). Version 1.11.11 bundles the SDK support libraries, so you do not need Visual Studio installed to use these features. Charted is optional, but if installed it must be version **0.4.2+26.4**.
@@ -74,6 +74,10 @@ Right-click underlined coordinates to copy them, open Charted or save a temporar
 Saved pins go into the **Exiles Chat** group. Existing permanent pins at the same position are detected. Under **Map & navigation**, configure pin colour and horizontal distance display.
 
 ## Map and Charted
+
+If the map or wiki appears only when you tab out of fullscreen, open **/eu settings > Map & wiki** and set **Page display** to **Windowed**. Minecraft switches back to fullscreen when you close the page. **As game** keeps your usual display mode.
+
+The cyan **You** marker shows your own location on the embedded world map, including without Charted. The map centres near you when it opens. After panning away, select **Find me**. You can turn the marker off under **/eu settings > Map & wiki > Show my location**.
 
 Press **F7** to search the world map; choose a marker for its details. With Charted installed, **Copy & navigate in Charted** copies the coordinates and immediately sets the destination, replacing the previous map destination. Without Charted, the button explains the required version.
 

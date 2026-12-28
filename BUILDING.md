@@ -10,4 +10,4 @@ From the repository root, supply the three local paths for your installation. Th
 python build.py --install "D:\Minecraft\Install" --mods "D:\Minecraft\ExampleInstance\mods" --webview "C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\PrivateAssemblies\Microsoft.Web.WebView2.Core.dll"
 ```
 
-The script builds the Java client, nested waypoint helper and Windows page host. The output is `build/ExileUtilities-1.11.11.jar`.
+The script builds the Java client, nested waypoint helper and Windows page host. The output is `build/ExileUtilities-1.11.13.jar`.

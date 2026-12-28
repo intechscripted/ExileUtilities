@@ -119,10 +119,17 @@ public final class UtilitySettingsScreen extends Screen {
         feature(x,84,"Item lookup key",ITEM_KEY);
         if(ChartedSupport.available())feature(right(),84,"Map navigation",NAVIGATE);
         else button(right(),y+84,half,"Requires Charted",()->{}).active=false;
-        button(x,y+123,half,"Open world map",()->exiles.pages.PageScreen.open("worldmap"));
-        button(right(),y+123,half,"Open wiki",()->exiles.pages.PageScreen.open("wiki"));
-        button(x,y+148,half,"Open event guide",()->exiles.pages.PageScreen.open("wiki/events"));
-        feature(right(),148,"Auction lookup key",AH_KEY);
+        feature(x,106,"Show my location",MAP_LOCATION);
+        String display = Settings.active.enabled(KEEP_PAGE_FULLSCREEN) ? "As game" : "Windowed";
+        button(right(),y+106,half,"Page display: "+display,()->{
+            Settings.active.toggle(KEEP_PAGE_FULLSCREEN).save();
+            refresh("");
+        }).setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                "Choose Windowed if the map or wiki only appears when you tab out. Closing the page restores fullscreen.")));
+        button(x,y+131,half,"Open world map",()->exiles.pages.PageScreen.open("worldmap"));
+        button(right(),y+131,half,"Open wiki",()->exiles.pages.PageScreen.open("wiki"));
+        button(x,y+156,half,"Open event guide",()->exiles.pages.PageScreen.open("wiki/events"));
+        feature(right(),156,"Auction lookup key",AH_KEY);
     }
     private void pins(){
         if(!ChartedSupport.available())return;

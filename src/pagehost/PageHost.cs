@@ -28,6 +28,29 @@ internal sealed class Host : Control {
     CoreWebView2Controller controller;
     CoreWebView2 web;
     string error;
+    volatile string location = "hide";
+    string sentLocation;
+    void ReadLocations() {
+        try {
+            string line;
+            while ((line=Console.In.ReadLine())!=null) {
+                if (line=="hide") location=line;
+                else if (line.StartsWith("self:",StringComparison.Ordinal) && line.Length<=20) {
+                    var p=line.Substring(5).Split(',');
+                    if (p.Length==2 && Coordinate(p[0],1000000) && Coordinate(p[1],1000000)
+                        && p[0][0]!='-' && p[1][0]!='-') location=line;
+                }
+            }
+        } catch(IOException) { }
+    }
+    void SendLocation(bool force) {
+        if (closing || web==null || !MapPage(web.Source)) {sentLocation=null;return;}
+        string value=location;
+        if (force || value!=sentLocation) {
+            web.PostWebMessageAsString(value);
+            sentLocation=value;
+        }
+    }
     bool closing;
 
     Host(IntPtr owner,string page,string data,bool charted) {
@@ -70,6 +93,7 @@ internal sealed class Host : Control {
     void Finish(){ if(closing)return;closing=true;resize.Stop();if(controller!=null)controller.Close(); SetFocus(parent);Application.ExitThread(); }
     async void Start(object sender, EventArgs e) {
         Application.Idle-=Start;
+        new System.Threading.Thread(ReadLocations){IsBackground=true}.Start();
         try {
             CoreWebView2Environment.SetLoaderDllFolderPath(AppDomain.CurrentDomain.BaseDirectory);
             var env=await CoreWebView2Environment.CreateAsync(null,profile,null);
@@ -93,6 +117,7 @@ internal sealed class Host : Control {
                 if(closing || !Allowed(msg.Source) || !Allowed(web.Source) || msg.Source!=web.Source)return;
                 var wire=msg.WebMessageAsJson;
                 if(wire.Length>2048)return;
+                if (wire=="\"get-location\"") {SendLocation(true);return;}
                 if (wire=="\"get-back-state\"") {
                     SendBackState();
                     return;
@@ -222,7 +247,7 @@ internal sealed class Host : Control {
         Application.EnableVisualStyles();WindowsFormsSynchronizationContext.AutoInstall=true;
         using(var host=new Host(parent,page,data,charted)){
             var handle=host.Handle; host.Visible=true;host.Fit();host.resize.Interval=100;
-            host.resize.Tick+=(o,e)=>host.Fit();host.resize.Start();
+            host.resize.Tick+=(o,e)=>{host.Fit();host.SendLocation(false);};host.resize.Start();
             Application.Idle+=host.Start;Application.Run();
             if(host.error!=null){Console.Error.WriteLine(host.error);return 2;}return 0;
         }

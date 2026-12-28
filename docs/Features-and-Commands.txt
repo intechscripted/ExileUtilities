@@ -1,4 +1,4 @@
-ExileUtilities 1.11.11
+ExileUtilities 1.11.13
 MineBounds Exiles | Player guide
 
 INSTALL AND GET STARTED
@@ -6,7 +6,7 @@ INSTALL AND GET STARTED
 Use Minecraft 26.4.1, Java 25 or later, Fabric Loader 0.20.1 or later,
 and Fabric API for Minecraft 26.4.1.
 
-1. Download ExileUtilities-1.11.11.jar from Assets on the v1.11.11 GitHub
+1. Download ExileUtilities-1.11.13.jar from Assets on the v1.11.13 GitHub
    release.
 2. Close Minecraft and replace the previous ExileUtilities JAR in your
    instance's mods folder. The waypoint helper comes in this JAR, so
@@ -38,6 +38,12 @@ Options > Controls > Key Binds > ExileUtilities.
 WIKI, WORLD MAP AND AUCTIONS
 
 Wiki and world map
+  If pages appear only when tabbed out, set /eu settings > Map & wiki >
+  Page display to Windowed. Closing the page restores fullscreen.
+  The cyan You marker follows your position in the Exiles overworld.
+  Choose Find me to centre the map. Turn it off under /eu settings >
+  Map & wiki > Show my location. This works without Charted.
+
   Press F7 for the searchable map and select a marker for details. Press
   F8 to open the wiki. Esc or a click outside the panel closes it.
 

@@ -17,10 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.WeakHashMap;
 import java.util.function.Supplier;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.LevelData;
 
 public final class LobbyTerrain {
     private static final Map<Integer, Set<Long>> ISLAND = loadIsland();
@@ -44,16 +41,7 @@ public final class LobbyTerrain {
     }
 
     public static boolean pause(ClientLevel level) {
-        if (level == null || level.dimension() != Level.OVERWORLD || level.getSeaLevel() != 63) return false;
-        var server = Minecraft.getInstance().getCurrentServer();
-        if (server == null) return false;
-        String host = server.ip.split(":", 2)[0];
-        if (!host.equalsIgnoreCase("play.minebounds.com") && !host.equalsIgnoreCase("minebounds.com")) return false;
-        var spawn = level.getLevelData().getRespawnData();
-        // Do not record the hub during the interval between login and the spawn packet.
-        if (spawn == null || spawn.equals(LevelData.RespawnData.DEFAULT)) return true;
-        var pos = spawn.pos();
-        return pos.getX() == 325 && pos.getY() == 75 && pos.getZ() == -200;
+        return exiles.pages.MineBoundsWorld.lobby(level);
     }
 
     public static boolean matchesMap(String id) {

@@ -4,6 +4,52 @@
   const path = a => { try {return new URL(a.href,location.href).pathname.replace(/\/$/,'');} catch {return '';} };
   const top = e => {const r=e.getBoundingClientRect();return r.height>0 && r.top<190 && r.bottom>=0;};
   let canGoBack = false;
+  let position = null;
+  let currentLayer = null;
+  let marker = null;
+  let firstView = true;
+  function centrePlayer() {
+    const stage = currentLayer?.closest('.wm-stage');
+    if (!stage || !marker?.isConnected) return;
+    const view = stage.getBoundingClientRect(), dot = marker.getBoundingClientRect();
+    // Use the map's own arrow-key panning (120 CSS pixels per step) to preserve its camera state.
+    for (const [distance, negative, positive] of [
+      [dot.left+dot.width/2-view.left-view.width/2, 'ArrowLeft','ArrowRight'],
+      [dot.top+dot.height/2-view.top-view.height/2, 'ArrowUp','ArrowDown']]) {
+      const steps = Math.min(256, Math.round(Math.abs(distance)/120));
+      for (let i=0;i<steps;i++) stage.dispatchEvent(new KeyboardEvent('keydown',{
+        key:distance<0?negative:positive, bubbles:true, cancelable:true
+      }));
+    }
+  }
+  function showPosition() {
+    const layer = /^\/worldmap\/?$/.test(location.pathname) && document.querySelector('.wm-stage .wm-pins');
+    const locate = document.getElementById('eu-find-me');
+    if (layer !== currentLayer) firstView = true;
+    if (locate) locate.hidden = !(layer && position);
+    if (!layer || !position) {
+      marker?.remove();
+      marker = null;
+      if (!layer) currentLayer = null;
+      return;
+    }
+    currentLayer = layer;
+    if (!marker || marker.parentNode!==layer) {
+      marker = document.createElement('span');
+      marker.id = 'eu-player-position';
+      marker.setAttribute('aria-label','Your location');
+      const label = document.createElement('span');
+      label.textContent='You';
+      marker.append(label);
+      layer.append(marker);
+    }
+    marker.style.left = position[0]/10000+'%';
+    marker.style.top = position[1]/10000+'%';
+    if (firstView && layer.dataset.zoom) {
+      firstView = false;
+      if (!new URLSearchParams(location.search).has('at')) centrePlayer();
+    }
+  }
   function syncBack() {
     const button = document.getElementById('eu-wiki-back');
     if (!button) return;
@@ -11,6 +57,12 @@
     button.disabled = !canGoBack;
   }
   window.chrome.webview.addEventListener('message', event => {
+    if (typeof event.data==='string' && (event.data==='hide' || event.data.startsWith('self:'))) {
+      const match = /^self:(\d{1,7}),(\d{1,7})$/.exec(event.data);
+      position = match && [+match[1],+match[2]];
+      showPosition();
+      return;
+    }
     if (event.data !== 'back:yes' && event.data !== 'back:no') return;
     canGoBack = event.data === 'back:yes';
     syncBack();
@@ -22,10 +74,12 @@
       css.id='eu-panel-css';
       css.textContent='[data-eu-hidden]{display:none!important} #eu-panel-tabs{height:42px;box-sizing:border-box;display:flex;align-items:stretch;justify-content:center;background:#10283a;color:#a5d1db;border-bottom:1px solid #295469;position:sticky;top:0;z-index:9999;font:600 14px/1 system-ui,sans-serif;letter-spacing:.05em} #eu-panel-tabs a{display:flex;align-items:center;padding:0 23px;color:inherit;text-decoration:none;border-bottom:2px solid transparent} #eu-panel-tabs a:hover,#eu-panel-tabs a:focus-visible{background:#193e50;color:white} #eu-panel-tabs a[aria-current]{color:#73e4e1;border-color:#54d9d2;background:#143548}';
       css.textContent += `
-        #eu-wiki-back{position:absolute;left:8px;align-self:center;padding:5px 9px;border:1px solid transparent;border-radius:4px;background:transparent;color:inherit;font:inherit;line-height:1.2;cursor:pointer}
-        #eu-wiki-back:hover:enabled,#eu-wiki-back:focus-visible{color:white;background:#193e50;border-color:#417887}
+        #eu-player-position{box-sizing:border-box;position:absolute;width:14px;height:14px;transform:translate(-50%,-50%);border:2px solid white;border-radius:50%;background:#00b8be;box-shadow:0 0 0 2px #0a2730;z-index:5;pointer-events:none}
+        #eu-player-position span{position:absolute;left:50%;bottom:17px;transform:translateX(-50%);padding:2px 5px;background:#10283a;color:white;border-radius:2px;font:600 12px/1.2 system-ui,sans-serif}
+        #eu-wiki-back,#eu-find-me{position:absolute;left:8px;align-self:center;padding:5px 9px;border:1px solid transparent;border-radius:4px;background:transparent;color:inherit;font:inherit;line-height:1.2;cursor:pointer}
+        #eu-find-me:hover,#eu-find-me:focus-visible,#eu-wiki-back:hover:enabled,#eu-wiki-back:focus-visible{color:white;background:#193e50;border-color:#417887}
         #eu-wiki-back:disabled{opacity:.45;cursor:default}
-        #eu-wiki-back[hidden]{display:none}
+        #eu-wiki-back[hidden],#eu-find-me[hidden]{display:none}
         @media(max-width:440px){#eu-panel-tabs{justify-content:flex-end}#eu-panel-tabs a{padding:0 12px}}
       `;
       document.head.append(css);
@@ -37,13 +91,17 @@
       back.type='button'; back.id='eu-wiki-back'; back.textContent='\u2190 Back';
       back.setAttribute('aria-label','Go back one page');
       back.onclick=()=>window.chrome.webview.postMessage('wiki-back');
-      tabs.append(back);
+      const locate=document.createElement('button');
+      locate.type='button'; locate.id='eu-find-me'; locate.textContent='Find me'; locate.hidden=true;
+      locate.onclick=centrePlayer;
+      tabs.append(back,locate);
       for (const [name,url] of [['World Map','/worldmap'],['Wiki','/wiki']]) {
         const a=document.createElement('a');a.href=url;a.textContent=name;tabs.append(a);
       }
       document.body.prepend(tabs);
     }
     syncBack();
+    showPosition();
     for (const a of tabs.querySelectorAll('a')) {
       if(location.pathname.startsWith(path(a))) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
     }
@@ -141,14 +199,19 @@
   function queue(){if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;install();pinButtons();});}}
   document.addEventListener('DOMContentLoaded',()=>{
     install();pinButtons();lookupItem();
+    window.chrome.webview.postMessage('get-location');
     window.chrome.webview.postMessage('get-back-state');
     // Ignore countdown text updates and map tiles; recheck when navigation markup arrives.
     new MutationObserver(records=>{
-      if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1 && (n.matches('.wm-card,header,nav,a,button')||n.querySelector('.wm-card,header,nav,a[href="/shop"],a[href="/news"]')))))queue();
-    }).observe(document.body,{childList:true,subtree:true});
+      if (firstView && records.some(r=>r.type==='attributes' && r.target.matches('.wm-pins'))) showPosition();
+      if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1 && (n.matches('.wm-pins,.wm-card,header,nav,a,button')||n.querySelector('.wm-pins,.wm-card,header,nav,a[href="/shop"],a[href="/news"]')))))queue();
+    }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-zoom']});
   });
   window.addEventListener('resize',queue);
-  window.addEventListener('pageshow',()=>window.chrome.webview.postMessage('get-back-state'));
+  window.addEventListener('pageshow',()=>{
+    window.chrome.webview.postMessage('get-back-state');
+    window.chrome.webview.postMessage('get-location');
+  });
   window.addEventListener('popstate',queue);
   window.addEventListener('keydown',e=>{
     if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();window.chrome.webview.postMessage('close');}

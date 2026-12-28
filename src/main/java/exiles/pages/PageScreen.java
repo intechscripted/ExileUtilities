@@ -27,6 +27,26 @@ public final class PageScreen extends Screen {
     private String error;
     private volatile String hostMessage;
     private boolean started;
+    private boolean restoreFullscreen;
+    private final java.util.concurrent.BlockingQueue<String> positions = new java.util.concurrent.ArrayBlockingQueue<>(1);
+    private Thread positionWriter;
+    private String previousPosition;
+    private int locationTicks;
+
+    private void updateLocation() {
+        var mc = Minecraft.getInstance();
+        String position = "hide";
+        if (exiles.timers.Settings.active.enabled(exiles.timers.Settings.Feature.MAP_LOCATION)
+                && mc.player != null && mc.level != null && MineBoundsWorld.onServer()
+                && mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD && !MineBoundsWorld.lobby(mc.level)) {
+            position = MapProjection.position(mc.player.getX(), mc.player.getY(), mc.player.getZ());
+        }
+        if (!position.equals(previousPosition)) {
+            previousPosition = position;
+            positions.clear();
+            positions.offer(position);
+        }
+    }
 
     PageScreen(String page) {
         super(Component.literal(page.equals("worldmap") ? "MineBounds Map" : "Exiles Wiki"));
@@ -81,11 +101,32 @@ public final class PageScreen extends Screen {
                     Files.copy(in,hostDirectory.resolve(file));
                 }
             }
+            var mcWindow = Minecraft.getInstance();
+            if (!exiles.timers.Settings.active.enabled(exiles.timers.Settings.Feature.KEEP_PAGE_FULLSCREEN)
+                    && mcWindow.options.fullscreen().get()) {
+                restoreFullscreen = true;
+                mcWindow.options.fullscreen().set(false);
+                mcWindow.getWindow().updateFullscreenIfChanged();
+            }
             long hwnd=SDLProperties.SDL_GetPointerProperty(SDLVideo.SDL_GetWindowProperties(Minecraft.getInstance().getWindow().handle()), SDLVideo.SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0L);
             host=new ProcessBuilder(hostDirectory.resolve("PageHost.exe").toString(),Long.toString(hwnd),page,path.toAbsolutePath().toString(),
                     Boolean.toString(exiles.pins.ChartedSupport.available()))
                     .directory(hostDirectory.toFile()).start();
             Process running=host;
+            positionWriter = Thread.ofVirtual().start(() -> {
+                try (var writer = running.outputWriter(java.nio.charset.StandardCharsets.US_ASCII)) {
+                    while (!Thread.currentThread().isInterrupted()) {
+                        writer.write(positions.take());
+                        writer.newLine();
+                        writer.flush();
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (IOException ignored) { /* The panel closed. */ }
+            });
+            Thread writerThread = positionWriter;
+            running.onExit().thenRun(writerThread::interrupt);
+            updateLocation();
             var connection=Minecraft.getInstance().getConnection();
             Thread.ofVirtual().start(()->{
                 try(var stream=running.getErrorStream()){
@@ -115,9 +156,17 @@ public final class PageScreen extends Screen {
             Path temp=hostDirectory;
             host.onExit().thenRun(() -> cleanHost(temp));
         } catch(Exception e) {
+            restorePageDisplay();
             error=e.getMessage();
             if(hostDirectory!=null && host==null)cleanHost(hostDirectory);
         }
+    }
+    private void restorePageDisplay() {
+        if (!restoreFullscreen) return;
+        restoreFullscreen = false;
+        var mc = Minecraft.getInstance();
+        mc.options.fullscreen().set(true);
+        // Let the next normal render update apply the change after the screen closes.
     }
     private static void cleanHost(Path directory){
         // deleteOnExit runs in reverse order. Register the directory before any locked DLLs.
@@ -134,14 +183,24 @@ public final class PageScreen extends Screen {
         catch(IOException ignored){directory.toFile().deleteOnExit();}
     }
     @Override public void tick() {
-        if(host==null || host.isAlive()) return;
+        if(host==null) return;
+        if(host.isAlive()) {
+            if (++locationTicks >= 4) {
+                locationTicks = 0;
+                updateLocation();
+            }
+            return;
+        }
         if(host.exitValue()==0) { onClose();return; }
         if(hostMessage==null)return;
+        restorePageDisplay();
         error=hostMessage;
         host=null;
     }
     @Override public void removed() {
+        if(positionWriter!=null)positionWriter.interrupt();
         if(host!=null && host.isAlive())host.destroy();
+        restorePageDisplay();
         super.removed();
     }
     @Override public void onClose(){

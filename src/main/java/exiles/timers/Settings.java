@@ -6,7 +6,7 @@ import java.util.*;
 import net.fabricmc.loader.api.FabricLoader;
 
 public record Settings(String corner, int warning, Set<Feature> disabled) {
-    public enum Feature { HUD, GROTTO, OCEANIC, MAP_KEY, WIKI_KEY, ITEM_KEY, AH_KEY, PIN_IMPORT, NAVIGATE, SHARED_BOOK }
+    public enum Feature { HUD, GROTTO, OCEANIC, MAP_KEY, WIKI_KEY, ITEM_KEY, AH_KEY, PIN_IMPORT, NAVIGATE, SHARED_BOOK, MAP_LOCATION, KEEP_PAGE_FULLSCREEN }
     public Settings { disabled=Set.copyOf(disabled); }
     public boolean enabled(Feature f){return !disabled.contains(f);}
     public Settings withCorner(String value){return new Settings(value,warning,disabled);}
