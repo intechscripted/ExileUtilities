@@ -1,16 +1,16 @@
 # ExileUtilities player guide
 
-> Version 1.11.10 · Minecraft 26.4.1 · Fabric client mod for MineBounds Exiles
+> Version 1.11.11 · Minecraft 26.4.1 · Fabric client mod for MineBounds Exiles
 
 [Installation](#installation) · [Keybinds](#keybinds) · [Wiki and auction](#wiki-and-auction) · [Loot and timers](#loot-and-timers) · [Chat and players](#chat-and-players) · [Map and Charted](#map-and-charted) · [Commands](#command-reference)
 
 ## Installation
 
 1. Install Minecraft **26.4.1**, Java **25+**, Fabric Loader **0.20.1+**, and Fabric API for this Minecraft version.
-2. Download `ExileUtilities-1.11.10.jar` from the [release assets](https://github.com/intechscripted/ExileUtilities/releases). Close Minecraft, remove older ExileUtilities JARs and place the new JAR in your instance's `mods` folder. The waypoint helper is bundled; remove a separately installed `exiles-shared-waypoints-1.0.0.jar`.
+2. Download `ExileUtilities-1.11.11.jar` from the [release assets](https://github.com/intechscripted/ExileUtilities/releases). Close Minecraft, remove older ExileUtilities JARs and place the new JAR in your instance's `mods` folder. The waypoint helper is bundled; remove a separately installed `exiles-shared-waypoints-1.0.0.jar`.
 3. Launch Fabric, join `play.minebounds.com`, and run `/eu settings`.
 
-The embedded wiki and map require Windows, the Microsoft Edge WebView2 Runtime and the WebView2 desktop assemblies described in [BUILDING.md](../BUILDING.md). Charted is optional, but if installed it must be version **0.4.2+26.4**.
+The embedded wiki and map require 64-bit Windows and the [Microsoft Edge WebView2 Runtime (Evergreen x64)](https://developer.microsoft.com/microsoft-edge/webview2/consumer/). Version 1.11.11 bundles the SDK support libraries, so you do not need Visual Studio installed to use these features. Charted is optional, but if installed it must be version **0.4.2+26.4**.
 
 ## Keybinds
 

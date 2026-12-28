@@ -2,23 +2,14 @@ using System;
 using System.Drawing;
 using System.IO;
 using System.Globalization;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 
 internal static class Program {
-    internal static string Sdk;
     [STAThread] static int Main(string[] args) {
         try {
             if (args.Length != 4) return 2;
-            var vs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Microsoft Visual Studio");
-            foreach (string edition in new[]{"Community","Professional","Enterprise","Preview","BuildTools"}) {
-                var dir = Path.Combine(vs,"2022",edition,"Common7","IDE","PrivateAssemblies");
-                if (File.Exists(Path.Combine(dir,"Microsoft.Web.WebView2.Core.dll")) && File.Exists(Path.Combine(dir,"WebView2Loader.dll"))) { Sdk=dir; break; }
-            }
-            if (Sdk==null) throw new Exception("WebView2 desktop SDK missing. Install the WebView2 desktop component used by Visual Studio 2022.");
-            AppDomain.CurrentDomain.AssemblyResolve += (o,e) => new AssemblyName(e.Name).Name=="Microsoft.Web.WebView2.Core" ? Assembly.LoadFrom(Path.Combine(Sdk,"Microsoft.Web.WebView2.Core.dll")) : null;
             return Host.Run(new IntPtr(long.Parse(args[0])),args[1],args[2],bool.Parse(args[3]));
         } catch(Exception e) { Console.Error.WriteLine(e.GetBaseException().Message);return 2; }
     }
@@ -80,7 +71,7 @@ internal sealed class Host : Control {
     async void Start(object sender, EventArgs e) {
         Application.Idle-=Start;
         try {
-            CoreWebView2Environment.SetLoaderDllFolderPath(Program.Sdk);
+            CoreWebView2Environment.SetLoaderDllFolderPath(AppDomain.CurrentDomain.BaseDirectory);
             var env=await CoreWebView2Environment.CreateAsync(null,profile,null);
             controller=await env.CreateCoreWebView2ControllerAsync(Handle);
             web=controller.CoreWebView2;
@@ -215,6 +206,8 @@ internal sealed class Host : Control {
 #else
             Go(initial);
 #endif
+        } catch(WebView2RuntimeNotFoundException){
+            error="Install Microsoft Edge WebView2 Runtime (Evergreen x64), then reopen this page.";Finish();
         } catch(Exception ex){error=ex.GetBaseException().Message;Finish();}
     }
     void SendBackState() {

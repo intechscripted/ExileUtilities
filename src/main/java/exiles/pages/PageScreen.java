@@ -21,7 +21,9 @@ public final class PageScreen extends Screen {
     private static String requestedPage;
     private final String page;
     private Process host;
-    private Path executable;
+    private static final java.util.List<String> HOST_FILES=java.util.List.of(
+            "PageHost.exe","Microsoft.Web.WebView2.Core.dll","WebView2Loader.dll");
+    private Path hostDirectory;
     private String error;
     private volatile String hostMessage;
     private boolean started;
@@ -72,15 +74,17 @@ public final class PageScreen extends Screen {
                 throw new IOException("This embedded view requires Windows.");
             var path=FabricLoader.getInstance().getGameDir().resolve("exileutilities/webview");
             Files.createDirectories(path);
-            executable=Files.createTempDirectory("ExileUtilities-PageHost-").resolve("PageHost.exe");
-            try (var in=PageScreen.class.getResourceAsStream("/native/windows/PageHost.exe")) {
-                if(in==null) throw new IOException("Embedded page host is missing.");
-                Files.copy(in, executable);
+            hostDirectory=Files.createTempDirectory("ExileUtilities-PageHost-");
+            for(String file:HOST_FILES){
+                try(var in=PageScreen.class.getResourceAsStream("/native/windows/"+file)){
+                    if(in==null)throw new IOException("Missing "+file+" in the mod JAR. Reinstall ExileUtilities.");
+                    Files.copy(in,hostDirectory.resolve(file));
+                }
             }
             long hwnd=SDLProperties.SDL_GetPointerProperty(SDLVideo.SDL_GetWindowProperties(Minecraft.getInstance().getWindow().handle()), SDLVideo.SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0L);
-            host=new ProcessBuilder(executable.toString(),Long.toString(hwnd),page,path.toAbsolutePath().toString(),
+            host=new ProcessBuilder(hostDirectory.resolve("PageHost.exe").toString(),Long.toString(hwnd),page,path.toAbsolutePath().toString(),
                     Boolean.toString(exiles.pins.ChartedSupport.available()))
-                    .directory(executable.getParent().toFile()).start();
+                    .directory(hostDirectory.toFile()).start();
             Process running=host;
             var connection=Minecraft.getInstance().getConnection();
             Thread.ofVirtual().start(()->{
@@ -89,6 +93,7 @@ public final class PageScreen extends Screen {
                     if(message.length>0)hostMessage=new String(message,java.nio.charset.StandardCharsets.UTF_8).strip();
                     stream.transferTo(OutputStream.nullOutputStream());
                 }catch(IOException ignored){}
+                finally{if(hostMessage==null)hostMessage="The embedded browser could not start."; }
             });
             Thread.ofVirtual().start(()->{
                 try(var reader=running.inputReader(java.nio.charset.StandardCharsets.UTF_8)){
@@ -107,22 +112,32 @@ public final class PageScreen extends Screen {
                     }
                 }catch(IOException | IllegalArgumentException ignored){}
             });
-            Path temp=executable;
+            Path temp=hostDirectory;
             host.onExit().thenRun(() -> cleanHost(temp));
         } catch(Exception e) {
             error=e.getMessage();
-            if(executable!=null && host==null)cleanHost(executable);
+            if(hostDirectory!=null && host==null)cleanHost(hostDirectory);
         }
     }
-    private static void cleanHost(Path path){
-        try{Files.deleteIfExists(path);Files.deleteIfExists(path.getParent());}
-        catch(IOException ignored){path.getParent().toFile().deleteOnExit();path.toFile().deleteOnExit();}
+    private static void cleanHost(Path directory){
+        // deleteOnExit runs in reverse order. Register the directory before any locked DLLs.
+        boolean deferred=false;
+        for(String file:HOST_FILES){
+            var path=directory.resolve(file);
+            try{Files.deleteIfExists(path);}
+            catch(IOException ignored){
+                if(!deferred){directory.toFile().deleteOnExit();deferred=true;}
+                path.toFile().deleteOnExit();
+            }
+        }
+        if(!deferred)try{Files.deleteIfExists(directory);}
+        catch(IOException ignored){directory.toFile().deleteOnExit();}
     }
     @Override public void tick() {
         if(host==null || host.isAlive()) return;
         if(host.exitValue()==0) { onClose();return; }
+        if(hostMessage==null)return;
         error=hostMessage;
-        if(error==null)error="The embedded browser could not start.";
         host=null;
     }
     @Override public void removed() {

@@ -10,12 +10,12 @@ ExileUtilities is an open-source, client-side Fabric mod for MineBounds Exiles. 
 
 ## Installation
 
-1. Download **ExileUtilities-1.11.10.jar** from [Releases](https://github.com/intechscripted/ExileUtilities/releases) under **Assets**. The SHA-256 checksum is attached alongside the download.
+1. Download **ExileUtilities-1.11.11.jar** from [Releases](https://github.com/intechscripted/ExileUtilities/releases) under **Assets**. The SHA-256 checksum is attached alongside the download.
 2. Install Minecraft **26.4.1**, Java **25+**, Fabric Loader **0.20.1+** and Fabric API for Minecraft 26.4.1.
 3. Close Minecraft, remove the previous ExileUtilities JAR (and any separate Exiles shared-waypoints helper) from your instance's `mods` folder, and place the new JAR there.
 4. Launch Fabric, join `play.minebounds.com` and type `/eu settings`.
 
-> **Windows requirement:** The embedded wiki and map display live MineBounds pages through the bundled [Windows page host](src/pagehost). These views require the Microsoft Edge WebView2 Runtime and WebView2 desktop files from Visual Studio 2022. See the [requirements and troubleshooting notes](BUILDING.md). 
+> **Windows requirement:** The embedded wiki and map display live MineBounds pages through the bundled [Windows page host](src/pagehost). These views require 64-bit Windows and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/consumer/). The JAR includes the desktop support files. See the [requirements and troubleshooting notes](BUILDING.md). 
 
 ## Features
 
