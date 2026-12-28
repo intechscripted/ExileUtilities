@@ -1,0 +1,51 @@
+name: Update download badge
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  release:
+    types: [published]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/download-stats.yml'
+      - 'tools/download_badge.py'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: download-badge-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Count published mod JAR downloads and update badge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          releases="$RUNNER_TEMP/releases.json"
+          badge="$RUNNER_TEMP/downloads.svg"
+          gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" > "$releases"
+          python tools/download_badge.py "$releases" "$badge"
+          old_sha=$(gh api "repos/$GH_REPO/contents/downloads.svg?ref=download-stats" --jq '.sha')
+          new_sha=$(git hash-object "$badge")
+          if [[ "$new_sha" == "$old_sha" ]]; then
+            echo "Download count has not changed."
+            exit 0
+          fi
+          gh api --method PUT "repos/$GH_REPO/contents/downloads.svg" \
+            -f branch=download-stats \
+            -f message='Update mod download badge' \
+            -f content="$(base64 -w0 "$badge")" \
+            -f sha="$old_sha" \
+            --jq '.commit.sha'

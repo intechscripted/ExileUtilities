@@ -4,6 +4,8 @@ ExileUtilities is an open-source, client-side Fabric mod for MineBounds Exiles. 
 
 **Minecraft 26.4.1** · **Fabric** · **MIT-licensed code**
 
+[![Mod JAR downloads](https://raw.githubusercontent.com/intechscripted/ExileUtilities/download-stats/downloads.svg "Mod JAR downloads across published releases; refreshed hourly")](https://github.com/intechscripted/ExileUtilities/releases)
+
 [**Download the mod**](https://github.com/intechscripted/ExileUtilities/releases) · [Installation](#installation) · [Features](#features) · [Player guide and commands](docs/PLAYER_GUIDE.md)
 
 ## Installation
