@@ -8,7 +8,7 @@ ExileUtilities is an open-source, client-side Fabric mod for MineBounds Exiles. 
 
 ## Installation
 
-1. Download **ExileUtilities-1.11.8.jar** from [Releases](https://github.com/intechscripted/ExileUtilities/releases) under **Assets**. The SHA-256 checksum is attached alongside the download.
+1. Download **ExileUtilities-1.11.10.jar** from [Releases](https://github.com/intechscripted/ExileUtilities/releases) under **Assets**. The SHA-256 checksum is attached alongside the download.
 2. Install Minecraft **26.4.1**, Java **25+**, Fabric Loader **0.20.1+** and Fabric API for Minecraft 26.4.1.
 3. Close Minecraft, remove the previous ExileUtilities JAR (and any separate Exiles shared-waypoints helper) from your instance's `mods` folder, and place the new JAR there.
 4. Launch Fabric, join `play.minebounds.com` and type `/eu settings`.
@@ -43,9 +43,17 @@ Separate trading, guild, private messages and events into tabs, or create your o
 
 To configure, open `/eu settings` > **Chat & players** > **Chat manager**. Add a tab called Rogue Traders, set its include words to `Rogue Trader`, optionally enable **Show timestamps**, and save the rule.
 
+### Chat filters
+
+Keep General chat readable by hiding unwanted advertisements, repeated phrases or messages from selected players. Create rules with included and excluded words, usernames and message categories. Exact-word matching and protected categories give you more control over what gets hidden.
+
+For example, open `/eu settings` > **Chat & players** > **Chat manager** > **Edit filters**. Create a rule called **Twitch Ads**, enter `twitch, kick` under **Include words**, enable it and save. Filtered messages are still available under **All** or **Hidden messages**, where you can inspect and reveal them.
+
+![Chat filter editor showing an enabled Twitch Ads rule with twitch and kick as included words.](docs/previews/chat-filters.gif)
+
 ### Player utilities and private notes
 
-Right-click a player head or display name in chat, even while composing a message, to view their profile, start a message, request a trade or teleport, copy their name, hide their messages or add a private note. The notebook keeps notes and tags on your device and lets you search by name, tag or note text.
+Right-click a player head or display name in chat, even while composing a message, and choose **View profile** to open their profile immediately. Trade and teleport actions fill in the command with their account name. Edit it or press Enter to send. You can also copy their name, hide their messages or add a private note. Left-click the name for the server’s message shortcut. The notebook keeps notes and tags on your device and lets you search by name, tag or note text.
 
 ![A cropped section of the player context menu showing private note, hide messages and copy username.](docs/previews/player-utilities.png)
 

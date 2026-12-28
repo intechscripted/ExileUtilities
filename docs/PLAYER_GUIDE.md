@@ -1,13 +1,13 @@
 # ExileUtilities player guide
 
-> Version 1.11.8 · Minecraft 26.4.1 · Fabric client mod for MineBounds Exiles
+> Version 1.11.10 · Minecraft 26.4.1 · Fabric client mod for MineBounds Exiles
 
 [Installation](#installation) · [Keybinds](#keybinds) · [Wiki and auction](#wiki-and-auction) · [Loot and timers](#loot-and-timers) · [Chat and players](#chat-and-players) · [Map and Charted](#map-and-charted) · [Commands](#command-reference)
 
 ## Installation
 
 1. Install Minecraft **26.4.1**, Java **25+**, Fabric Loader **0.20.1+**, and Fabric API for this Minecraft version.
-2. Download `ExileUtilities-1.11.8.jar` from the [release assets](https://github.com/intechscripted/ExileUtilities/releases). Close Minecraft, remove older ExileUtilities JARs and place the new JAR in your instance's `mods` folder. The waypoint helper is bundled; remove a separately installed `exiles-shared-waypoints-1.0.0.jar`.
+2. Download `ExileUtilities-1.11.10.jar` from the [release assets](https://github.com/intechscripted/ExileUtilities/releases). Close Minecraft, remove older ExileUtilities JARs and place the new JAR in your instance's `mods` folder. The waypoint helper is bundled; remove a separately installed `exiles-shared-waypoints-1.0.0.jar`.
 3. Launch Fabric, join `play.minebounds.com`, and run `/eu settings`.
 
 The embedded wiki and map require Windows, the Microsoft Edge WebView2 Runtime and the WebView2 desktop assemblies described in [BUILDING.md](../BUILDING.md). Charted is optional, but if installed it must be version **0.4.2+26.4**.
@@ -53,13 +53,17 @@ Open `/eu settings` > **Chat & players** for Chat manager, Player utilities, and
 
 ### Filters and alerts
 
-Use **Edit filters** for words, phrases, users and categories. Separate entries with commas. Exact words match whole words; protected categories can be set in Chat preferences, and unclassified server messages are protected by default. **Hidden messages** lets you search, inspect, and reveal a filtered message.
+Use **Chat manager > Edit filters** to create rules based on words, phrases, included or excluded usernames and message categories. Separate entries with commas. Enable **Exact words** to match whole words; protected categories can be set in Chat preferences, and unclassified server messages are protected by default.
+
+For example, create a rule named **Twitch Ads** with `twitch, kick` in **Include words**. Enable **Exact words** if you only want whole-word matches, enable the rule and save. Make sure **Chat filters** is on. General applies your rules; **All** still includes filtered messages. In **Hidden messages**, search by text, sender or rule, inspect why a message was hidden, or reveal it in chat.
+
+[Chat filters demonstration](previews/chat-filters.gif).
 
 Use **Edit alerts** for a phrase such as `Rogue Banker`. Choose sound, volume, accent colour, notification and cooldown. The unfocused-window option flashes the game window. Personal mentions has its own settings and starts off; recognised messages from yourself are skipped for keyword, mention and tab notifications.
 
 ### Player utilities and private notes
 
-Right-click a player head or display name in MineBounds chat, including while composing a message. Standard hover cards and left-click actions remain available. The player menu provides profile, message, trade, teleport, copy username and local hide-message actions.
+Right-click a player head or display name in MineBounds chat, including while composing a message. Standard hover cards and left-click actions remain available. **View profile** opens the player's profile immediately. **Request trade**, **Teleport to player** and **Invite player here** fill in `/trade <name>`, `/tpa <name>` or `/tpahere <name>` in the chat input without sending them; edit as needed and press Enter to send. Use the server's existing left-click shortcut to message the player. **Copy username**, **Hide messages** and **Private note** act locally.
 
 Choose **Private note** or open **Player utilities > Player notebook**. Notes stay on your device; enter several lines, add comma-separated tags, and search by name, tag or note. Profiles with room for the note button also allow editing. A name-only offline note and a note for a known account are separate entries.
 

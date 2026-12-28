@@ -1,4 +1,4 @@
-ExileUtilities 1.11.8
+ExileUtilities 1.11.10
 MineBounds Exiles | Player guide
 
 INSTALL AND GET STARTED
@@ -6,7 +6,7 @@ INSTALL AND GET STARTED
 Use Minecraft 26.4.1, Java 25 or later, Fabric Loader 0.20.1 or later,
 and Fabric API for Minecraft 26.4.1.
 
-1. Download ExileUtilities-1.11.8.jar from Assets on the v1.11.8 GitHub
+1. Download ExileUtilities-1.11.10.jar from Assets on the v1.11.10 GitHub
    release.
 2. Close Minecraft and replace the previous ExileUtilities JAR in your
    instance's mods folder. The waypoint helper comes in this JAR, so
@@ -138,6 +138,10 @@ Filters and alerts
   in Chat preferences. Unclassified server messages are protected by
   default.
 
+  For example, add an enabled Twitch Ads rule with twitch, kick in
+  Include words. Make sure Chat filters is On. General applies your rules;
+  All still includes filtered messages.
+
   Open Hidden messages to search filtered messages by text, sender or
   matching rule. Select an entry to see when and why it was hidden, or
   choose Reveal in chat.
@@ -151,9 +155,10 @@ Filters and alerts
 Player menu and notebook
   Right-click a player head or display name in MineBounds chat, even
   while composing a message. Normal hover cards and left-click actions
-  still work. The player menu opens the profile, starts a message,
-  requests a trade or teleport, or copies the username. Choose Hide
-  messages to add a local filter for that player.
+  still work. Left-click the name to message them. View profile opens the selected profile immediately.
+  The other three command buttons fill in /trade, /tpa or /tpahere
+  and the selected account name. Edit the command or press Enter to send it.
+  Copy username, Hide messages and Private note act locally.
 
   Choose Private note in the player menu or open Player utilities >
   Player notebook. Notes are stored on this device. Enter multiple lines,

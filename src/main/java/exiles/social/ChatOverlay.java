@@ -150,18 +150,12 @@ public final class ChatOverlay {
         if(target instanceof ChatFacts.Point p&&SocialChat.c().coordinates&&(!typing||event.isRightMouse())){point(screen,p);return true;}
         return false;
     }
-    private void command(ChatFacts.Person p,String verb){
-        if(!SocialChat.on()||!p.equals(ChatFacts.online(p.name()))){SocialChat.status("Player is no longer on this instance.");return;}
-        if(verb.equals("msg")){mc.gui.setScreen(new ChatScreen("/msg "+p.name()+" ",false));return;}
-        if(verb.equals("profile"))ProfileNotes.expect(p);
-        mc.getConnection().sendCommand(verb+" "+p.name());
-    }
     private void player(ChatScreen s,ChatFacts.Person p){
         var cfg=SocialChat.c();var note=cfg.notes?cfg.notebook.get(p.key()):null;
         menuTitle=p.name()+(note!=null&&!note.tags.isBlank()?" · "+note.tags:"");
-        action("View profile",()->command(p,"profile"));action("Message",()->command(p,"msg"));
-        action("Request trade",()->command(p,"trade"));action("Teleport to player",()->command(p,"tpa"));
-        action("Invite player here",()->command(p,"tpahere"));
+        action("View profile",()->s.handleChatInput("/profile "+p.name(),false));
+        action("Request trade",()->s.insertText("/trade "+p.name(),true));action("Teleport to player",()->s.insertText("/tpa "+p.name(),true));
+        action("Invite player here",()->s.insertText("/tpahere "+p.name(),true));
         if(cfg.notes)action("Private note",()->SocialScreen.editNote(s,p));
         action("Hide messages",()->{var r=new SocialConfig.Rule("Hide "+p.name(),"");r.users=p.name();cfg.filterRules.add(r);SocialChat.persist();SocialChat.refresh();});
         action("Copy username",()->mc.keyboardHandler.setClipboard(p.name()));
