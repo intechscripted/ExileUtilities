@@ -4,7 +4,9 @@ import exiles.pages.MineBoundsWorld;
 import exiles.timers.Settings;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -43,21 +45,31 @@ final class XaeroPins {
     private static MinimapWorld synced;
     private static List<String> applied = List.of();
     private static int ticks;
+    private static final Arrival ARRIVAL = new Arrival();
+    /** The player's own waypoints that the arrow has led to. They stay in Xaero's, but the arrow and beam leave them alone. */
+    private static final Set<Waypoint> done = Collections.newSetFromMap(new IdentityHashMap<>());
+    private static MinimapWorld guiding;
+    private static List<Waypoint> leading = List.of();
 
     private XaeroPins() {}
 
     static void tick(Minecraft mc) {
         if (mc.player == null || mc.level == null || !MineBoundsWorld.onServer()) {
-            synced = null;
+            synced = guiding = null;
+            leading = List.of();
             DestinationGuide.show(List.of());
             return;
         }
-        if (++ticks % 10 != 0) return;
+        // Look every tick, because a fast player crosses the area within a second.
+        if (++ticks % 10 != 0) {
+            if (guiding != null && MineBoundsWorld.onServer() && mc.level.dimension() == Level.OVERWORLD && !MineBoundsWorld.lobby(mc.level)) arrive(mc);
+            return;
+        }
         MinimapSession session = BuiltInHudModules.MINIMAP.getCurrentSession();
         var world = session == null ? null : overworld(mc, session);
         boolean lobby = MineBoundsWorld.lobby(mc.level);
-        DestinationGuide.show(world == null || lobby ? List.of() : guided(world).stream()
-                .map(w -> new DestinationGuide.Target(w.getLocalizedName(), w.getX(), w.getZ(), 0xFF000000 | w.getWaypointColor().getHex())).toList());
+        guiding = lobby ? null : world;
+        guide(mc);
         if (world == null) return;
         var wanted = wanted();
         if (!lobby && (world != synced || !wanted.equals(applied))) {
@@ -75,6 +87,35 @@ final class XaeroPins {
         focus(world, lobby ? Double.NaN : mc.player.getX(), mc.player.getZ());
     }
 
+    private static void guide(Minecraft mc) {
+        leading = guiding == null ? List.of() : guided(guiding);
+        ARRIVAL.keep(leading);
+        DestinationGuide.show(leading.stream().map(w -> new DestinationGuide.Target(w.getLocalizedName(), w.getX(), height(w, mc.player.getBlockY()), w.getZ(),
+                0xFF000000 | w.getWaypointColor().getHex())).toList());
+    }
+    private static int height(Waypoint pin, int unknown) { return pin.isYIncluded() ? pin.getY() : unknown; }
+
+    private static void arrive(Minecraft mc) {
+        var reached = arrive(guiding, leading, ARRIVAL, mc.player.getX(), mc.player.getY(), mc.player.getZ());
+        if (reached.isEmpty()) return;
+        for (var pin : reached) DestinationGuide.arrived(pin.getLocalizedName());
+        if (reached.stream().anyMatch(XaeroPins::replaceable)) save(world -> "");
+        guide(mc);
+    }
+
+    /** Removes our own destinations that the player has just come to, and stops leading to the player's. Returns both. */
+    static List<Waypoint> arrive(MinimapWorld world, List<Waypoint> pins, Arrival arrival, double x, double y, double z) {
+        var reached = pins.stream().filter(w -> arrival.reached(w, w.getX() + 0.5 - x, height(w, (int) y) - y, w.getZ() + 0.5 - z)).toList();
+        for (var pin : reached) {
+            if (replaceable(pin)) for (var set : world.getIterableWaypointSets()) set.removeAll(List.of(pin));
+            else done.add(pin);
+        }
+        return reached;
+    }
+    private static boolean replaceable(Waypoint pin) {
+        return pin.isDestination() && (MAP_TARGET.equals(pin.getInitials()) || CHAT_TARGET.equals(pin.getInitials()));
+    }
+
     /** Null outside the overworld, and for the moment that Xaero's takes to follow a dimension change. */
     private static MinimapWorld overworld(Minecraft mc, MinimapSession session) {
         if (mc.level.dimension() != Level.OVERWORLD) return null;
@@ -90,7 +131,7 @@ final class XaeroPins {
         var found = new ArrayList<Waypoint>();
         for (var set : world.getIterableWaypointSets())
             for (var pin : set.getWaypoints())
-                if ((pin.isDestination() || pin.isTemporary()) && !pin.isDisabled()) found.add(pin);
+                if ((pin.isDestination() || pin.isTemporary()) && !pin.isDisabled() && !done.contains(pin)) found.add(pin);
         found.sort(Comparator.comparingLong(Waypoint::getCreatedAt).reversed());
         return found;
     }
@@ -226,7 +267,7 @@ final class XaeroPins {
         return "";
     }
 
-    /** Xaero's removes a one-off destination when the player reaches it, and keeps it across lobby changes. */
+    /** Kept across lobby changes. Xaero's own rule for removing it needs the exact height, so {@link Arrival} does it. */
     static Waypoint destination(String name, int x, int y, int z, WaypointColor color, String marker) {
         var target = new Waypoint(x, y, z, name, marker, color, WaypointPurpose.DESTINATION);
         target.setVisibility(WaypointVisibilityType.GLOBAL);

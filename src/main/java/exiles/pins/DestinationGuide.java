@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.blockentity.BeaconRenderer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
@@ -15,7 +16,7 @@ import net.minecraft.util.Mth;
 /** An on-screen arrow for destinations in either map mod, and a beacon beam for Xaero's, which has none. */
 public final class DestinationGuide {
     /** The colour is opaque ARGB. */
-    record Target(String name, int x, int z, int color) {}
+    record Target(String name, int x, int y, int z, int color) {}
     private static final int ARRIVED = 4, SIZE = 26, AHEAD = 0xFF90F1AF, PANEL = 0x8010151A;
     /** Shades of grey, tinted when drawn. */
     private static final Identifier ARROW = Identifier.fromNamespaceAndPath("exiles_utilities", "textures/gui/guide_arrow.png");
@@ -29,6 +30,10 @@ public final class DestinationGuide {
     static void register() { LevelRenderEvents.COLLECT_SUBMITS.register(DestinationGuide::beams); }
     static void show(List<Target> next) { targets = next; }
     static void showCharted(Target next) { charted = next; }
+    static void arrived(String name) {
+        var player = Minecraft.getInstance().player;
+        if (player != null) player.sendOverlayMessage(Component.literal("Arrived at " + name));
+    }
 
     private static boolean active(Minecraft mc, Settings.Feature feature) {
         return mc.player != null && mc.level != null && Settings.active.enabled(feature);
@@ -64,11 +69,14 @@ public final class DestinationGuide {
         if (target == null || !active(mc, Settings.Feature.GUIDE_ARROW)) return;
         var camera = mc.gameRenderer.mainCamera();
         double dx = target.x() + 0.5 - camera.position().x, dz = target.z() + 0.5 - camera.position().z, distance = Math.hypot(dx, dz);
-        if (distance < ARRIVED) return;
+        double height = target.y() - mc.player.getY();
+        // Right above or below, say how far instead of pointing anywhere.
+        boolean over = distance < ARRIVED;
+        if (over && Math.abs(height) <= Arrival.HEIGHT) return;
         float turn = turn(dx, dz, camera.yRot());
         // Blend to green over the last few degrees.
         int color = ARGB.srgbLerp(Math.clamp((30 - Math.abs(turn)) / 20, 0F, 1F), target.color(), AHEAD);
-        String name = mc.font.plainSubstrByWidth(target.name(), 150), away = Math.round(distance) + "m";
+        String name = mc.font.plainSubstrByWidth(target.name(), 150), away = over ? Math.round(Math.abs(height)) + (height < 0 ? "m below" : "m above") : Math.round(distance) + "m";
         int gap = 5, width = mc.font.width(name) + gap + mc.font.width(away);
         int x = g.guiWidth() / 2, y = g.guiHeight() / 5, left = x - width / 2;
 
@@ -78,6 +86,7 @@ public final class DestinationGuide {
         g.text(mc.font, name, left, y + 17, 0xFFFFFFFF, true);
         g.text(mc.font, away, left + width - mc.font.width(away), y + 17, color, true);
 
+        if (over) return;
         var pose = g.pose();
         pose.pushMatrix();
         pose.translate(x, y);

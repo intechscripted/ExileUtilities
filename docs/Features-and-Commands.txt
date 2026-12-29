@@ -1,4 +1,4 @@
-ExileUtilities 1.13.0
+ExileUtilities 1.13.1
 MineBounds Exiles | Player guide
 
 INSTALL AND GET STARTED
@@ -6,7 +6,7 @@ INSTALL AND GET STARTED
 Use Minecraft 26.4.1, Java 25 or later, Fabric Loader 0.20.1 or later,
 and Fabric API for Minecraft 26.4.1.
 
-1. Download ExileUtilities-1.13.0.jar from Assets on the v1.13.0 GitHub
+1. Download ExileUtilities-1.13.1.jar from Assets on the v1.13.1 GitHub
    release.
 2. Close Minecraft and replace the previous ExileUtilities JAR in your
    instance's mods folder. The waypoint helper comes in this JAR, so
@@ -78,6 +78,8 @@ An arrow near the top of the screen, with the name and distance, leads
 you to your destination in Xaero's Minimap or Charted. It turns green
 when you face the right way. Switch it on or off in /eu settings >
 Waypoints, or type /eu cancel to stop navigating.
+
+A destination is removed for good when you come within 8 blocks of it.
 
 XAERO'S MINIMAP WAYPOINTS
 

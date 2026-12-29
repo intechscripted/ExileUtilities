@@ -1,13 +1,13 @@
 # ExileUtilities player guide
 
-> Version 1.13.0 · Minecraft 26.4.1 · Fabric client mod for MineBounds Exiles
+> Version 1.13.1 · Minecraft 26.4.1 · Fabric client mod for MineBounds Exiles
 
 [Installation](#installation) · [Keybinds](#keybinds) · [Wiki and auction](#wiki-and-auction) · [Items and crafting](#items-and-crafting) · [Timers](#timers) · [Chat and players](#chat-and-players) · [Map and waypoints](#map-and-waypoints) · [Commands](#command-reference)
 
 ## Installation
 
 1. Install Minecraft **26.4.1**, Java **25+**, Fabric Loader **0.20.1+**, and Fabric API for this Minecraft version.
-2. Download `ExileUtilities-1.13.0.jar` from the [release assets](https://github.com/intechscripted/ExileUtilities/releases). Close Minecraft, remove older ExileUtilities JARs and place the new JAR in your instance's `mods` folder. The waypoint helper is bundled; remove a separately installed `exiles-shared-waypoints-1.0.0.jar`.
+2. Download `ExileUtilities-1.13.1.jar` from the [release assets](https://github.com/intechscripted/ExileUtilities/releases). Close Minecraft, remove older ExileUtilities JARs and place the new JAR in your instance's `mods` folder. The waypoint helper is bundled; remove a separately installed `exiles-shared-waypoints-1.0.0.jar`.
 3. Launch Fabric, press **Join MineBounds Exiles** on the title screen, and run `/eu settings`. The button connects straight away and can be switched off under **General**.
 
 The embedded wiki and map require 64-bit Windows and the [Microsoft Edge WebView2 Runtime (Evergreen x64)](https://developer.microsoft.com/microsoft-edge/webview2/consumer/). Version 1.11.11 bundles the SDK support libraries, so you do not need Visual Studio installed to use these features. Map mods are optional. ExileUtilities supports **Xaero's Minimap 26.6.4** with or without **Xaero's World Map 1.47.5**, and **Charted 0.4.2+26.4**. If Charted is installed it must be that exact version.
@@ -123,6 +123,8 @@ Press **F7** to search the world map; choose a marker for its details. With Xaer
 
 **Direction arrow:** an arrow near the top of the screen, with the name and distance, leads you to your destination in Xaero's Minimap or Charted. It turns green when you face the right way. In Charted it follows whichever waypoint Charted is leading you to. Switch it on or off under **/eu settings > Waypoints**, or use **/eu cancel** to stop navigating.
 
+**Arriving:** a destination or temporary chat pin is removed for good when you come within 8 blocks of it. One that you set where you are standing stays until you leave and come back. If you are right above or below a destination, the label shows how far up or down it is.
+
 ### Xaero's Minimap
 
 ExileUtilities adds 336 locations to Xaero's Minimap in nine waypoint sets: Exiles Mines, Special Mines, Hostile Camps, Safe Camps, Bosses, NPCs & Shops, Flight Points, Portals and Spawn. There is nothing to import by hand; join Exiles and they appear.
@@ -133,7 +135,7 @@ ExileUtilities adds 336 locations to Xaero's Minimap in nine waypoint sets: Exil
 - Your **Default** set is left alone. Pins that you edit or delete stay that way.
 - Use **/eu settings > Waypoints** to remove or add a group's set, or **Import pins** to remove them all. Adding a group again restores its original pins. Your own waypoints in these sets are kept.
 - A beacon beam marks destinations and temporary waypoints. The arrow follows the newest one. **/eu settings > Waypoints > Beam** switches the beam off.
-- A destination is saved in your current waypoint set and is removed when you reach it. Set it from the main Exiles world, not the network lobby.
+- A destination is saved in your current waypoint set until you reach it. The arrow and beam also stop for your own temporary Xaero's waypoints once you reach them, but those stay in your list. Set it from the main Exiles world, not the network lobby.
 
 > ExileUtilities disables other players on Xaero's Minimap and World Map **on every server**: the entity radar, tracked players and their switches. If a Xaero's version does not support the lock, the game stops at startup with a message.
 

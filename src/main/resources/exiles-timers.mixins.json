@@ -8,6 +8,7 @@
     "HoveredSlotAccess",
     "DisconnectReason", "ServerJoined",
     "MouseShade", "CoveredSlot",
+    "PageFrameLimit",
     "HoveredItemTooltip",
     "AuctionDialogAccess",
     "AuctionDialogAction",

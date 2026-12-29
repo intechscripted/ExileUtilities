@@ -14,6 +14,8 @@ public final class MapPins {
     private static final String DIM="minecraft:overworld";
     private static final String PREFIX="exileutilities:map/";
     private static final String TARGET="exileutilities:destination";
+    private static final String CHAT="exileutilities:chat/temporary";
+    private static final Arrival ARRIVAL=new Arrival();
 
     private static WaypointBook current(){
         var mc=Minecraft.getInstance();
@@ -31,14 +33,37 @@ public final class MapPins {
             initializeGroupView(Waypoints.FOLDED);
         }
         last=book;
+        arrive(book);
         DestinationGuide.showCharted(guided(book));
+    }
+    private static void arrive(WaypointBook book){
+        var mc=Minecraft.getInstance();
+        if(book==null || mc.level==null || exiles.pages.MineBoundsWorld.lobby(mc.level))return;
+        for(var w:arrive(book,ARRIVAL,mc.level.dimension().identifier().toString(),mc.player.getX(),mc.player.getZ())){
+            if(Waypoints.leading(w))Waypoints.stopLeading();
+            book.forget(w.id);Waypoints.changed();
+            DestinationGuide.arrived(w.name);
+        }
+    }
+    /** Our own destinations that the player has just come to. Charted ignores the height as well. */
+    static List<Waypoint> arrive(WaypointBook book,Arrival arrival,String dim,double x,double z){
+        var reached=new ArrayList<Waypoint>();
+        var pins=new ArrayList<Waypoint>();
+        for(String origin:List.of(TARGET,CHAT)){
+            var w=book.byOrigin(origin);
+            if(w==null || !dim.equals(w.dimension))continue;
+            pins.add(w);
+            if(arrival.reached(w,w.x+.5-x,0,w.z+.5-z))reached.add(w);
+        }
+        arrival.keep(pins);
+        return reached;
     }
     private static DestinationGuide.Target guided(WaypointBook book){
         var level=Minecraft.getInstance().level;
         if(book==null || level==null || exiles.pages.MineBoundsWorld.lobby(level))return null;
         var w=Waypoints.leading();
         if(w==null || !level.dimension().identifier().toString().equals(w.dimension))return null;
-        return new DestinationGuide.Target(w.name,w.x,w.z,0xFF000000|w.color);
+        return new DestinationGuide.Target(w.name,w.x,w.y==null?Minecraft.getInstance().player.getBlockY():w.y,w.z,0xFF000000|w.color);
     }
     /** Returns an empty string on success. */
     static String cancel(){
@@ -97,7 +122,7 @@ public final class MapPins {
         var book=current();
         if(book==null)return "Wait for the Exiles waypoint book to load.";
         var mc=Minecraft.getInstance();String dim=mc.level.dimension().identifier().toString();
-        String origin="exileutilities:chat/"+(permanent?dim+"/"+x+"/"+y+"/"+z:"temporary");
+        String origin=permanent?"exileutilities:chat/"+dim+"/"+x+"/"+y+"/"+z:CHAT;
         var old=book.byOrigin(origin);
         if(old!=null&&permanent)return "This coordinate already has a chat waypoint.";
         if(old!=null)book.forget(old.id);

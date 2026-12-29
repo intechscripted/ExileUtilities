@@ -166,6 +166,40 @@ public final class XaeroPinsCheck {
         expect(DestinationGuide.pull(400, 100), 0.25);
     }
 
+    private static void arrivals() throws Exception {
+        var near = new Arrival();
+        var pin = new Object();
+        expect(near.reached(pin, 3, 0, 0), false); // Set right here, so it stays
+        expect(near.reached(pin, 9, 0, 0), false);
+        expect(near.reached(pin, 0, 40, 0), false); // Far below
+        expect(near.reached(pin, 5, -6, 6), true); // Xaero's own rule misses this height
+        expect(near.reached(pin, 5, 0, 5), false);
+        near.reached(pin, 50, 0, 0);
+        near.keep(List.of());
+        expect(near.reached(pin, 0, 0, 0), false);
+
+        var world = world();
+        var arrival = new Arrival();
+        XaeroPins.replaceDestination(world, XaeroPins.MAP_TARGET, XaeroPins.destination("Map", 100, 70, 0, WaypointColor.YELLOW, XaeroPins.MAP_TARGET));
+        XaeroPins.replaceDestination(world, XaeroPins.CHAT_TARGET, XaeroPins.destination("Chat", 200, 70, 0, WaypointColor.BLUE, XaeroPins.CHAT_TARGET));
+        var own = new Waypoint(300, 70, 0, "Own", "O", WaypointColor.RED);
+        own.setTemporary(true);
+        world.getCurrentWaypointSet().add(own);
+        for (double x = 0; x <= 400; x += 3) XaeroPins.arrive(world, XaeroPins.guided(world), arrival, x, 76, 5);
+        expect(XaeroPins.guided(world), List.of()); // None of them comes back
+        expect(saved(world), List.of(own)); // The player's own is kept
+
+        var book = com.charted.waypoint.WaypointBook.class.getDeclaredConstructor(List.class, boolean.class);
+        book.setAccessible(true);
+        var charted = (com.charted.waypoint.WaypointBook) book.newInstance(new ArrayList<>(), false);
+        MapPins.destination(charted, "Map", 100, 70, 0);
+        String dim = "minecraft:overworld";
+        expect(MapPins.arrive(charted, arrival, dim, 0, 0).size(), 0);
+        expect(MapPins.arrive(charted, arrival, "minecraft:the_nether", 100, 0).size(), 0);
+        expect(MapPins.arrive(charted, arrival, dim, 0, 0).size(), 0);
+        expect(MapPins.arrive(charted, arrival, dim, 95, 4).size(), 1);
+    }
+
     /** A 134-pixel minimap with one line of coordinates, on a 958 by 520 screen. */
     private static void timers() {
         var topLeft = new TimerSpot.Box(0, 0, 134, 134).withLines(1, 520);
@@ -196,6 +230,7 @@ public final class XaeroPinsCheck {
         symbols();
         destinations();
         guide();
+        arrivals();
         timers();
         for (var color : WaypointColor.values()) expect(XaeroPins.nearest(color.getHex()).getHex(), color.getHex());
         for (String layer : Places.GROUPS.keySet()) XaeroSupport.feature(layer);

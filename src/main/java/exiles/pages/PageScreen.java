@@ -19,6 +19,10 @@ public final class PageScreen extends Screen {
     private static KeyMapping mapKey, wikiKey, settingsKey;
     private static boolean settingsRequested;
     private static String requestedPage;
+    /** One frame for each game tick. */
+    public static final int FRAMES_BEHIND = 20;
+    /** The page that covers the game. */
+    private static PageScreen shown;
     private final String page;
     private Process host;
     private static final java.util.List<String> HOST_FILES=java.util.List.of(
@@ -47,6 +51,8 @@ public final class PageScreen extends Screen {
             positions.offer(position);
         }
     }
+
+    public static boolean showing() { return shown != null; }
 
     PageScreen(String page) {
         super(Component.literal(page.equals("worldmap") ? "MineBounds Map" : "Exiles Wiki"));
@@ -117,6 +123,7 @@ public final class PageScreen extends Screen {
             host=new ProcessBuilder(hostDirectory.resolve("PageHost.exe").toString(),Long.toString(hwnd),page,path.toAbsolutePath().toString(),
                     exiles.pins.MapSupport.installed())
                     .directory(hostDirectory.toFile()).start();
+            shown=this;
             Process running=host;
             positionWriter = Thread.ofVirtual().start(() -> {
                 try (var writer = running.outputWriter(java.nio.charset.StandardCharsets.US_ASCII)) {
@@ -201,8 +208,10 @@ public final class PageScreen extends Screen {
         restorePageDisplay();
         error=hostMessage;
         host=null;
+        if(shown==this)shown=null;
     }
     @Override public void removed() {
+        if(shown==this)shown=null;
         if(positionWriter!=null)positionWriter.interrupt();
         if(host!=null && host.isAlive())host.destroy();
         restorePageDisplay();

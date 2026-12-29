@@ -73,7 +73,9 @@
       const css = document.createElement('style');
       css.id='eu-panel-css';
       css.textContent='[data-eu-hidden]{display:none!important} #eu-panel-tabs{height:42px;box-sizing:border-box;display:flex;align-items:stretch;justify-content:center;background:#10283a;color:#a5d1db;border-bottom:1px solid #295469;position:sticky;top:0;z-index:9999;font:600 14px/1 system-ui,sans-serif;letter-spacing:.05em} #eu-panel-tabs a{display:flex;align-items:center;padding:0 23px;color:inherit;text-decoration:none;border-bottom:2px solid transparent} #eu-panel-tabs a:hover,#eu-panel-tabs a:focus-visible{background:#193e50;color:white} #eu-panel-tabs a[aria-current]{color:#73e4e1;border-color:#54d9d2;background:#143548}';
+      // Slide the hundreds of map pins as one layer. Drawing them again for every movement is slow on weak graphics cards.
       css.textContent += `
+        .wm-pins{will-change:transform}
         #eu-player-position{box-sizing:border-box;position:absolute;width:14px;height:14px;transform:translate(-50%,-50%);border:2px solid white;border-radius:50%;background:#00b8be;box-shadow:0 0 0 2px #0a2730;z-index:5;pointer-events:none}
         #eu-player-position span{position:absolute;left:50%;bottom:17px;transform:translateX(-50%);padding:2px 5px;background:#10283a;color:white;border-radius:2px;font:600 12px/1.2 system-ui,sans-serif}
         #eu-wiki-back,#eu-find-me{position:absolute;left:8px;align-self:center;padding:5px 9px;border:1px solid transparent;border-radius:4px;background:transparent;color:inherit;font:inherit;line-height:1.2;cursor:pointer}
