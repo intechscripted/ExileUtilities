@@ -170,15 +170,15 @@ public final class XaeroPinsCheck {
     private static void timers() {
         var topLeft = new TimerSpot.Box(0, 0, 134, 134).withLines(1, 520);
         expect(topLeft, new TimerSpot.Box(0, 0, 134, 144));
-        expect(TimerSpot.clear(38, 2, 4, 180, topLeft, 520), 150);
+        expect(TimerSpot.clear(38, 30, 4, 180, topLeft, 520), 150);
         expect(TimerSpot.clear(38, 0, 4, 180, topLeft, 520), 38);
-        expect(TimerSpot.clear(8, 2, 770, 954, topLeft, 520), 8);
-        expect(TimerSpot.clear(484, 2, 4, 180, topLeft, 520), 484);
+        expect(TimerSpot.clear(8, 30, 770, 954, topLeft, 520), 8);
+        expect(TimerSpot.clear(484, 30, 4, 180, topLeft, 520), 484);
         var bottomRight = new TimerSpot.Box(824, 386, 958, 520).withLines(2, 520);
         expect(bottomRight, new TimerSpot.Box(824, 366, 958, 520));
-        expect(TimerSpot.clear(484, 2, 770, 954, bottomRight, 520), 336);
+        expect(TimerSpot.clear(484, 30, 770, 954, bottomRight, 520), 336);
         // No room on either side of a minimap that fills the screen.
-        expect(TimerSpot.clear(38, 2, 4, 180, new TimerSpot.Box(0, 0, 500, 500), 520), 38);
+        expect(TimerSpot.clear(38, 30, 4, 180, new TimerSpot.Box(0, 0, 500, 500), 520), 38);
         TimerSpot.addLines(1);
         TimerSpot.addLines(2);
         expect(TimerSpot.takeLines(), 3);

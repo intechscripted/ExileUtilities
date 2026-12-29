@@ -56,10 +56,10 @@ public final class TimerCommands implements ClientModInitializer {
         var position = literal("position");
         for (String corner : Settings.CORNERS)
             position.then(literal(corner).executes(c -> update(c.getSource(), Settings.active.withCorner(corner))));
-        // Chat closes after the command runs, so open the screen on the next tick.
+        // Chat closes after the command runs, so open the Move screen on the next tick.
         position.then(literal("move").executes(c -> {
             var mc = c.getSource().getClient();
-            mc.schedule(() -> mc.gui.setScreen(new MoveTimersScreen(null)));
+            mc.schedule(() -> mc.gui.setScreen(new MoveHudScreen(null)));
             return 1;
         }));
         root.then(position);
@@ -84,6 +84,7 @@ public final class TimerCommands implements ClientModInitializer {
         })));
         exiles.combat.CombatHud.commands(root);
         exiles.combat.TipVisibility.commands(root);
+        exiles.items.CraftPins.commands(root);
         dispatcher.register(root);
         }
     }

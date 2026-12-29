@@ -1,7 +1,7 @@
 package exiles.timers.mixin;
 
 import exiles.combat.CombatHud;
-import exiles.combat.LootDisplay;
+import exiles.items.ItemTips;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -32,7 +32,7 @@ abstract class SourceTooltip {
     private void exilesSources(Item.TooltipContext context,Player player,TooltipFlag flags,CallbackInfoReturnable<List<Component>> result){
         if(result.getReturnValue().isEmpty() || !CombatHud.on(Minecraft.getInstance()))return;
         ItemStack stack=(ItemStack)(Object)this;
-        var extra=LootDisplay.sources(stack);
+        var extra=ItemTips.lines(stack);
         if(extra.isEmpty() && !flags.isAdvanced())return;
         var lines=new ArrayList<>(result.getReturnValue());
         if(flags.isAdvanced()){

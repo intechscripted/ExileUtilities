@@ -6,6 +6,8 @@
     "MineHud",
     "SourceTooltip",
     "HoveredSlotAccess",
+    "DisconnectReason", "ServerJoined",
+    "MouseShade", "CoveredSlot",
     "HoveredItemTooltip",
     "AuctionDialogAccess",
     "AuctionDialogAction",

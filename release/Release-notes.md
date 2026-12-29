@@ -1,35 +1,45 @@
-# ExileUtilities 1.12.0
+# ExileUtilities 1.13.0
 
 ## What's new
 
-### Xaero's Minimap support
+### Item list
 
-The Exiles world-map locations and one-click navigation now work with **Xaero's Minimap**, not only Charted.
+Every Exiles item is now listed beside your inventory and containers, with a search box and pages. Click an item for its stats, its recipe with what you already carry, where to get it, what it is needed for and where to make it. Crafting tables and merchants show their distance and direction; click one to set a waypoint.
 
-- All 336 locations are added automatically when you join Exiles, in nine waypoint sets such as **Exiles Mines** and **Exiles Bosses**. Pins within 100 blocks show on the minimap and in the world, and Xaero's World Map shows them all.
-- Mines A to Z and their flight points show the mine's letter. Other pins show the initials of their name, coloured by group.
-- **Copy & navigate in Xaero's** on the F7 map sets a destination in one click. It is removed when you reach it.
-- A beacon beam marks destinations and temporary waypoints in the world.
-- Chat coordinates can be saved as Xaero's waypoints, and **Open map here** opens Xaero's World Map at that spot.
-- Switch groups on or off in **/eu settings > Map pins** (previously the Charted tab).
+- Search by name, `@bow` or `@rare` for a kind or rarity, `#boomer` for a merchant, mob or material, or `@craftable`.
+- **U** (wiki) and **J** (auctions) work on listed items, and the new **R** key opens the recipe of any item you hover.
 
-Choose a set from Xaero's waypoint set menu, or turn on **Render All Waypoint Sets** to see every group at once. Your **Default** set is left alone.
+### Pinned crafts
 
-Other players are locked off on Xaero's Minimap and World Map **on every server**, as they already are in Charted. This covers the entity radar and tracked players. A Xaero's version that the lock does not support stops the game at startup with a message.
+Right-click a craftable item, or type `/eu craft Heavy Bow`, to track it on your screen. The whole chain is shown in order, such as material + material = part, then part + material = final item, with counts that follow your inventory. Pin up to five.
 
-### Direction arrow
+### Move and resize
 
-An on-screen arrow with the name and distance now leads you to your destination, with **Xaero's Minimap** and with **Charted**. It turns green when you face the right way. Switch it on or off in **/eu settings > Map pins**, or type **/eu cancel** to stop navigating.
+The timers and pinned crafts can each be placed anywhere and resized from 50% to 200%. Open **/eu settings > Mine timers > Place and size**, or type `/eu position move`, then drag a panel to move it, or the square at its corner to resize it. Click the x beside a pinned craft in your inventory to unpin it. In your inventory you can drag and resize the timers, the pinned crafts and the item card directly.
 
-### Move the timers
+### Join button
 
-Drag the timers anywhere on the screen with **/eu settings > Timers > Move timers** or **/eu position move**. Until you do, they move clear of Xaero's minimap when both use the same corner.
+The title screen has a normal **Join MineBounds Exiles** button above Singleplayer. It connects straight away. Switch it off in **/eu settings > General**.
 
-Tested against Xaero's Minimap 26.6.4 and Xaero's World Map 1.47.5. The World Map is optional. Charted 0.4.2+26.4 works as before, and both can be installed together.
+### Auto reconnect
+
+When MineBounds closes, restarts or the connection is lost, the disconnect screen has **Reconnect now** and an **Auto reconnect** switch with your own wait of 5 to 3600 seconds. It is off until you switch it on, there or in **/eu settings > General**. It does not rejoin after a ban, an AFK kick or a login from another place.
+
+### Item tooltips
+
+Tooltips can now show the **runed crafting recipe** and what an item is **needed for**, next to the mobs that drop it. Set each one to **Shown**, **Toggled** or **Hidden** in **/eu settings > Item tooltips**.
+
+### All six Elder Mine timers
+
+Lair of Anubis, Magma Chamber, Warden's Sanctum and Depths of Despair join Lakeside Grotto and Oceanic Cavern. Switch each one on or off in **/eu settings > Mine timers**.
+
+### Tidier settings
+
+**/eu settings** now has its sections on the left and one setting per row. **Map pins** is now **Waypoints**, and **Loot** is now **Item tooltips**.
 
 ## Updating
 
-Download `ExileUtilities-1.12.0.jar` under Assets, close Minecraft and replace the previous ExileUtilities JAR in your instance's `mods` folder.
+Download `ExileUtilities-1.13.0.jar` under Assets, close Minecraft and replace the previous ExileUtilities JAR in your instance's `mods` folder.
 
 The embedded wiki and map require 64-bit Windows and the [Microsoft Edge WebView2 Runtime (Evergreen x64)](https://developer.microsoft.com/microsoft-edge/webview2/consumer/). Other requirements are unchanged.
 

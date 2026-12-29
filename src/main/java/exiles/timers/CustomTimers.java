@@ -41,7 +41,7 @@ final class CustomTimers {
         all();
         if (name.isBlank() || name.length() > 48 || name.chars().anyMatch(Character::isISOControl))
             throw new IllegalArgumentException("Use a name of 1 to 48 printable characters.");
-        if (Schedule.MINES.stream().anyMatch(s -> s.name().equalsIgnoreCase(name)) || timers.containsKey(name))
+        if (Schedule.builtIn(name) || timers.containsKey(name))
             throw new IllegalArgumentException("That timer already exists.");
         String[] parts = options.trim().split("\\s+");
         if (parts.length != 1 && parts.length != 3)

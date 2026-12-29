@@ -2,172 +2,290 @@ package exiles.timers;
 
 import exiles.combat.CombatHud;
 import exiles.combat.TipVisibility;
+import exiles.items.CraftPins;
+import exiles.pages.PageScreen;
 import exiles.pins.ChartedSupport;
 import exiles.pins.MapSupport;
 import exiles.pins.XaeroSupport;
 import java.io.IOException;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.network.chat.Component;
 import static exiles.timers.Settings.Feature.*;
 
+/** Every setting of the mod: sections at the left, one setting per row at the right. */
 public final class UtilitySettingsScreen extends Screen {
-    private enum Tab {
-        TIMERS("Timers"), LOOT("Loot"), PAGES("Map & wiki"), PINS("Map pins");
-        final String label;
-        Tab(String label){this.label=label;}
+    private enum Section {
+        TIMERS("Mine timers", "Countdowns for the Elder Mines"),
+        CUSTOM("Custom timers", "Your own countdowns"),
+        ITEMS("Item list", "The searchable list beside your inventory"),
+        TOOLTIPS("Item tooltips", "What the mod adds to an item's tooltip"),
+        CRAFTS("Pinned crafts", "Track what you are crafting"),
+        PAGES("Map & wiki", "The website inside the game"),
+        PINS("Waypoints", "Pins and guidance in your map mod"),
+        GENERAL("General", "Joining the server and your screen layout");
+        final String label, about;
+        Section(String label, String about) { this.label = label; this.about = about; }
     }
-    @FunctionalInterface private interface Action {void run() throws IOException;}
-    private Tab tab=Tab.TIMERS;
-    private boolean custom;
-    private int x,y,w,half,selected;
-    private String message="";
-    private boolean error;
-    private EditBox timerName,timerSpec;
-    private String draftName="",draftSpec="";
-    public UtilitySettingsScreen(){super(Component.literal("ExileUtilities"));}
-    @Override public boolean isPauseScreen(){return false;}
-    @Override public void tick(){if(!CombatHud.on(minecraft))onClose();}
+    @FunctionalInterface private interface Action { void run() throws IOException; }
+    private record Text(String text, int x, int y, int color) {}
 
-    @Override protected void init(){
-        x=(width-Math.min(414,width-20))/2;w=width-2*x;half=(w-6)/2;
-        y=Math.max(3,(height-222)/2);
-        int tabWidth=w/4;
-        for(var t:Tab.values()){
-            var b=button(x+t.ordinal()*tabWidth,y+22,tabWidth-2,t.label,()->{
-                tab=t;custom=false;message="";rebuildWidgets();
-            });
-            b.active=t!=tab || custom;
+    private static final int ROW = 22, SIDE_ROW = 21, HEIGHT = 236, TEXT = 0xFFE8F0F0, DIM = 0xFFB4C6C7;
+    private static Section section = Section.TIMERS;
+    private final List<Text> labels = new ArrayList<>();
+    private int x, y, w, side, cx, cw, row;
+    private String message = "";
+    private boolean error;
+    private String draftName = "", draftSpec = "";
+    private int firstTimer;
+
+    public UtilitySettingsScreen() { super(Component.literal("ExileUtilities")); }
+    /** Opens on the item list section. */
+    public static UtilitySettingsScreen items() {
+        section = Section.ITEMS;
+        return new UtilitySettingsScreen();
+    }
+    @Override public boolean isPauseScreen() { return false; }
+    @Override public void tick() { if (!CombatHud.on(minecraft)) onClose(); }
+
+    @Override protected void init() {
+        labels.clear();
+        w = Math.min(430, width - 12);
+        x = (width - w) / 2;
+        y = Math.max(2, (height - HEIGHT) / 2);
+        side = w < 380 ? 82 : 104;
+        cx = x + side + 10;
+        cw = w - side - 10;
+        int by = y + 20;
+        for (var s : Section.values()) {
+            button(x, by, side, s.label, null, () -> { section = s; refresh(""); }).active = s != section;
+            by += SIDE_ROW;
         }
-        switch(tab){
-            case TIMERS -> {if(custom)customTimers();else timers();}
-            case LOOT -> loot();
+        by += 4;
+        button(x, by, side, "Chat & players…", "Chat tabs, filters, friends and coordinates", () -> minecraft.gui.setScreen(exiles.social.SocialScreen.home(this)));
+        button(x, by + SIDE_ROW, side, "Key binds…", "All keys of the mod are under ExileUtilities", () -> minecraft.gui.setScreen(new KeyBindsScreen(this, minecraft.options)));
+        row = y + 34;
+        switch (section) {
+            case TIMERS -> timers();
+            case CUSTOM -> customTimers();
+            case ITEMS -> items(Settings.active);
+            case TOOLTIPS -> tooltips();
+            case CRAFTS -> crafts();
             case PAGES -> pages();
             case PINS -> pins();
+            case GENERAL -> general();
         }
-        int third=(w-8)/3;
-        button(x,y+198,third,"Chat & players",()->minecraft.gui.setScreen(exiles.social.SocialScreen.home(this)));
-        button(x+third+4,y+198,third,"Key binds",()->minecraft.gui.setScreen(new KeyBindsScreen(this,minecraft.options)));
-        button(x+2*third+8,y+198,w-2*third-8,"Done",this::onClose);
+        button(x + w - 70, y + HEIGHT - 23, 70, "Done", null, this::onClose);
     }
-    private int right(){return x+half+6;}
-    private Button button(int bx,int by,int bw,String label,Action action){
-        return addRenderableWidget(Button.builder(Component.literal(label),b->{
-            try{action.run();}catch(IOException|IllegalArgumentException|IllegalStateException e){
-                error=true;message=e.getMessage()==null?"Could not save this setting.":e.getMessage();
+
+    private Button button(int bx, int by, int bw, String label, String tip, Action action) {
+        var button = Button.builder(Component.literal(label), b -> {
+            try { action.run(); }
+            catch (IOException | IllegalArgumentException | IllegalStateException e) {
+                error = true;
+                message = e.getMessage() == null ? "Could not save this setting." : e.getMessage();
             }
-        }).bounds(bx,by,bw,20).build());
+        }).bounds(bx, by, bw, 20).build();
+        if (tip != null) button.setTooltip(Tooltip.create(Component.literal(tip)));
+        return addRenderableWidget(button);
     }
-    private void refresh(String msg){message=msg;error=false;rebuildWidgets();}
-    private void feature(int bx,int row,String label,Settings.Feature feature){feature(bx,row,half,label,feature);}
-    private void feature(int bx,int row,int size,String label,Settings.Feature feature){
-        button(bx,y+row,size,label+" · "+(Settings.active.enabled(feature)?"On":"Off"),()->{
+    private void refresh(String text) { message = text; error = false; rebuildWidgets(); }
+    private void label(String text, int lx, int room) { labels.add(new Text(font.plainSubstrByWidth(text, room), lx, row + 6, TEXT)); }
+    private void note(String text) {
+        for (var line : font.getSplitter().splitLines(text, cw, net.minecraft.network.chat.Style.EMPTY)) {
+            labels.add(new Text(line.getString(256), cx, row + 2, DIM));
+            row += 10;
+        }
+        row += 4;
+    }
+    /** One row: the name at the left, the button that changes it at the right. */
+    private Button setting(String name, String value, String tip, Action action) {
+        int bw = Math.min(96, cw / 2);
+        label(name, cx, cw - bw - 4);
+        var button = button(cx + cw - bw, row, bw, value, tip, action);
+        row += ROW;
+        return button;
+    }
+    private static String onOff(boolean on) { return on ? "On" : "Off"; }
+    private void feature(String name, String tip, Settings.Feature feature) { feature(name, tip, feature, ""); }
+    private void feature(String name, String tip, Settings.Feature feature, String done) {
+        setting(name, onOff(Settings.active.enabled(feature)), tip, () -> {
             Settings.active.toggle(feature).save();
-            if(feature==PIN_IMPORT)MapSupport.reloadImport();
-            refresh(feature==SHARED_BOOK?"Waypoint storage changes after restarting Minecraft.":"");
+            if (feature == PIN_IMPORT) MapSupport.reloadImport();
+            refresh(done);
         });
     }
-    private EditBox field(int bx,int row,int size,String hint,String value){
-        var field=addRenderableWidget(new EditBox(font,bx,y+row,size,20,Component.literal(hint)));
-        field.setMaxLength(128);field.setHint(Component.literal(hint));field.setValue(value);return field;
+    /** Small switches side by side, for lists of the same kind. */
+    private Button cell(int index, int columns, String name, boolean on, Action action) {
+        int size = (cw - 4 * (columns - 1)) / columns;
+        var button = button(cx + index % columns * (size + 4), row + index / columns * ROW, size, name + " · " + onOff(on), null, action);
+        return button;
     }
-    private void timers(){
-        feature(x,59,"Timer HUD",HUD);
-        button(right(),y+59,half,"Position · "+Settings.active.position(),()->{
-            var corners=Settings.CORNERS;
-            Settings.active.withCorner(corners.get((corners.indexOf(Settings.active.corner())+1)%corners.size())).save();refresh("");
+    private EditBox field(int fx, int size, String hint, String value) {
+        var field = addRenderableWidget(new EditBox(font, fx, row, size, 20, Component.literal(hint)));
+        field.setMaxLength(128);
+        field.setHint(Component.literal(hint));
+        field.setValue(value);
+        return field;
+    }
+    private static int number(String value, int min, int max, String end) {
+        try { int n = Integer.parseInt(value.strip()); if (n >= min && n <= max) return n; } catch (NumberFormatException ignored) {}
+        throw new IllegalArgumentException("Enter a whole number from " + min + " to " + max + end);
+    }
+
+    private void timers() {
+        feature("Show timers on screen", null, HUD);
+        for (int i = 0; i < Schedule.MINES.size(); i++) {
+            var mine = TimerList.SWITCHES.get(i);
+            cell(i, 2, Schedule.MINES.get(i).name(), Settings.active.enabled(mine), () -> { Settings.active.toggle(mine).save(); refresh(""); });
+        }
+        row += 3 * ROW + 2;
+        label("Show how long before opening", cx, cw - 100);
+        var minutes = field(cx + cw - 96, 54, "always", Settings.active.warning() < 0 ? "always" : "" + Settings.active.warning());
+        minutes.setTooltip(Tooltip.create(Component.literal("Minutes from 0 to 300, or always")));
+        button(cx + cw - 40, row, 40, "Save", "Minutes from 0 to 300, or always", () -> {
+            String s = minutes.getValue().strip();
+            Settings.active.withWarning(s.equalsIgnoreCase("always") ? -1 : number(s, 0, 300, ", or always.")).save();
+            refresh("Saved.");
         });
-        feature(x,84,"Lakeside Grotto",GROTTO);feature(right(),84,"Oceanic Cavern",OCEANIC);
-        var warn=field(x,123,half,"0–300 or always",Settings.active.warning()<0?"always":""+Settings.active.warning());
-        button(right(),y+123,half,"Save warning",()->{
-            String s=warn.getValue().strip();int value=s.equalsIgnoreCase("always")?-1:number(s,0,300);
-            Settings.active.withWarning(value).save();refresh("Warning saved.");
+        row += ROW;
+        setting("Corner", Settings.active.position(), "Click for the next corner. Use Adjust to place them anywhere.", () -> {
+            var corners = Settings.CORNERS;
+            Settings.active.withCorner(corners.get((corners.indexOf(Settings.active.corner()) + 1) % corners.size())).save();
+            refresh("");
         });
-        button(x,y+150,half,"Move timers…",()->minecraft.gui.setScreen(new MoveTimersScreen(this)));
-        button(right(),y+150,half,"Manage custom timers…",()->{custom=true;refresh("");});
+        setting("Place and size", "Adjust…", "Move and resize the timers and pinned crafts", () -> minecraft.gui.setScreen(new MoveHudScreen(this)));
     }
-    private static int number(String value,int min,int max){
-        try{int n=Integer.parseInt(value.strip());if(n>=min && n<=max)return n;}catch(NumberFormatException ignored){}
-        throw new IllegalArgumentException("Enter a whole number from "+min+" to "+max+".");
-    }
-    private void customTimers(){
-        timerName=field(x,59,half,"Timer name",draftName);
-        timerSpec=field(right(),59,half,"Time or full schedule",draftSpec);
-        timerName.setResponder(v->draftName=v);timerSpec.setResponder(v->draftSpec=v);
-        button(x,y+96,half,"Add timer",()->{
-            TimerList.custom.add(timerName.getValue().strip(),timerSpec.getValue().strip(),Instant.now());
-            draftName="";draftSpec="";refresh("Timer added.");
+    private void customTimers() {
+        note("Time: 45m, 18:00 (UK time), or a schedule like 20m 5h 30m: starts in, repeats every, stays open.");
+        int size = (cw - 54) / 2;
+        var name = field(cx, size, "Timer name", draftName);
+        var spec = field(cx + size + 4, size, "Time or schedule", draftSpec);
+        name.setResponder(v -> draftName = v);
+        spec.setResponder(v -> draftSpec = v);
+        button(cx + cw - 46, row, 46, "Add", null, () -> {
+            TimerList.custom.add(name.getValue().strip(), spec.getValue().strip(), Instant.now());
+            draftName = draftSpec = "";
+            refresh("Timer added.");
         });
-        button(right(),y+96,half,"Back to timers",()->{custom=false;refresh("");});
-        try{
-            var names=TimerList.custom.all().stream().map(Schedule::name).toList();
-            if(names.isEmpty())return;
-            selected=Math.floorMod(selected,names.size());
-            String name=names.get(selected);
-            button(x,y+146,half,font.plainSubstrByWidth(name,half-25)+"  ›",()->{selected++;refresh("");});
-            button(right(),y+146,half,"Remove selected",()->{TimerList.custom.remove(name);refresh("Removed "+name+".");});
-        }catch(IOException e){message="Could not read saved timers.";error=true;}
+        row += ROW + 6;
+        try {
+            var names = TimerList.custom.all().stream().map(Schedule::name).toList();
+            if (names.isEmpty()) { note("No custom timers yet."); return; }
+            int shown = 5;
+            if (firstTimer >= names.size()) firstTimer = 0;
+            for (var timer : names.subList(firstTimer, Math.min(names.size(), firstTimer + shown)))
+                setting(timer, "Remove", null, () -> { TimerList.custom.remove(timer); refresh("Removed " + timer + "."); });
+            if (names.size() > shown) setting(names.size() + " timers", "Show more", null, () -> { firstTimer += shown; refresh(""); });
+        } catch (IOException e) { message = "Could not read saved timers."; error = true; }
     }
-    private void loot(){
-        var sources=TipVisibility.SOURCES;
-        button(x,y+59,w,"Item sources · "+sources.modeLabel(),()->{sources.cycle();refresh("");});
+    private void items(Settings cfg) {
+        boolean list = cfg.enabled(ITEM_BROWSER), menus = cfg.enabled(BROWSER_IN_MENUS);
+        setting("Show the item list", !list ? "Off" : menus ? "Everywhere" : "Inventory only", "Everywhere, only beside your own inventory, or off", () -> {
+            if (!list) Settings.active.toggle(ITEM_BROWSER).toggle(BROWSER_IN_MENUS).save();
+            else Settings.active.toggle(menus ? BROWSER_IN_MENUS : ITEM_BROWSER).save();
+            refresh("");
+        });
+        feature("Wiki key on items", "Opens the wiki page of the item under the mouse", ITEM_KEY);
+        feature("Auction key on items", "Searches auctions for the item under the mouse", AH_KEY);
+        setting("Item card place and size", "Reset", "In your inventory, drag the card by any empty part. Drag the square at its corner to resize it.", () -> {
+            Settings.active.withCard(Settings.Card.NORMAL).save();
+            refresh("The item card is back to normal.");
+        }).active = !cfg.card().equals(Settings.Card.NORMAL);
+        row += 2;
+        note("Click an item for its recipe, uses and where to get it. Right-click to pin its craft. Drag the card by an empty part to move it, or by its corner to resize it.");
+        note("Search by name, or @bow and @rare for the kind, #boomer for merchants, mobs and materials, @craftable for recipes.");
     }
-    private void pages(){
-        feature(x,59,"Map shortcut",MAP_KEY);feature(right(),59,"Wiki shortcut",WIKI_KEY);
-        feature(x,84,"Item lookup key",ITEM_KEY);
-        if(MapSupport.available())feature(right(),84,"Map navigation",NAVIGATE);
-        else button(right(),y+84,half,"Requires a map mod",()->{}).active=false;
-        feature(x,106,"Show my location",MAP_LOCATION);
-        String display = Settings.active.enabled(KEEP_PAGE_FULLSCREEN) ? "As game" : "Windowed";
-        button(right(),y+106,half,"Page display: "+display,()->{
+    private void tooltips() {
+        for (var tip : TipVisibility.values())
+            setting(tip.label(), switch (tip.modeLabel()) { case "shown" -> "Shown"; case "toggled" -> "Toggled"; default -> "Hidden"; },
+                    "Shown: always. Toggled: while you hold " + TipVisibility.keyName() + ". Hidden: never.", () -> { tip.cycle(); refresh(""); });
+        row += 2;
+        note("Shown: always there.");
+        note("Toggled: only while you hold " + TipVisibility.keyName() + ".");
+        note("Hidden: never there.");
+    }
+    private void crafts() {
+        feature("Show on screen", null, CRAFT_HUD);
+        setting("Style", Settings.active.enabled(CRAFT_NAMES) ? "Names" : "Icons only", "Icons only takes less room. Long crafts always use it on small screens.", () -> {
+            Settings.active.toggle(CRAFT_NAMES).save();
+            refresh("");
+        });
+        setting("Place and size", "Adjust…", "Move and resize the timers and pinned crafts", () -> minecraft.gui.setScreen(new MoveHudScreen(this)));
+        if (CraftPins.all().isEmpty()) { row += 2; note("Nothing pinned. Right-click an item in the item list, or use /eu craft <item>."); return; }
+        for (var pin : CraftPins.all()) setting(pin.label(), "Unpin", null, () -> refresh(CraftPins.remove(pin.id())));
+    }
+    private void pages() {
+        feature("World map key", "Opens the map with its key", MAP_KEY);
+        feature("Wiki key", "Opens the wiki with its key", WIKI_KEY);
+        feature("My location on the map", null, MAP_LOCATION);
+        setting("Fullscreen", Settings.active.enabled(KEEP_PAGE_FULLSCREEN) ? "Keep" : "Windowed",
+                "Choose Windowed if the map or wiki only appears when you tab out. Closing the page restores fullscreen.", () -> {
             Settings.active.toggle(KEEP_PAGE_FULLSCREEN).save();
             refresh("");
-        }).setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
-                "Choose Windowed if the map or wiki only appears when you tab out. Closing the page restores fullscreen.")));
-        button(x,y+131,half,"Open world map",()->exiles.pages.PageScreen.open("worldmap"));
-        button(right(),y+131,half,"Open wiki",()->exiles.pages.PageScreen.open("wiki"));
-        button(x,y+156,half,"Open event guide",()->exiles.pages.PageScreen.open("wiki/events"));
-        feature(right(),156,"Auction lookup key",AH_KEY);
+        });
+        setting("World map", "Open", null, () -> PageScreen.open("worldmap"));
+        setting("Wiki", "Open", null, () -> PageScreen.open("wiki"));
+        setting("Event guide", "Open", null, () -> PageScreen.open("wiki/events"));
     }
-    private void pins(){
-        if(!MapSupport.available())return;
-        feature(x,47,"Auto-import pins",PIN_IMPORT);
-        if(ChartedSupport.available())feature(right(),47,"Cross-lobby book",SHARED_BOOK);
-        List<String> names=MapSupport.categories();
-        for(int i=0;i<names.size();i++){
-            String name=names.get(i);Boolean visible=MapSupport.categoryVisible(name);
-            var b=button(i%2==0?x:right(),y+71+21*(i/2),half,name+" · "+(visible==null?"…":visible?"On":"Off"),
-                    ()->{MapSupport.toggleCategory(name);refresh("");});
-            b.active=visible!=null;
-        }
+    private void general() {
+        feature("Join button on title screen", "A button that joins play.minebounds.com", JOIN_BUTTON);
+        var again = Settings.active.reconnect();
+        setting("Auto reconnect", onOff(again.on()), "Joins again by itself after the server closes, restarts or the connection is lost. Not after a ban, an AFK kick or a login from another place.", () -> {
+            Settings.active.withReconnect(new Settings.Reconnect(!again.on(), again.seconds())).save();
+            refresh("");
+        });
+        label("Seconds before trying again", cx, cw - 100);
+        var seconds = field(cx + cw - 96, 54, "30", "" + again.seconds());
+        seconds.setTooltip(tip("From 5 to 3600 seconds"));
+        button(cx + cw - 40, row, 40, "Save", "From 5 to 3600 seconds", () -> {
+            Settings.active.withReconnect(new Settings.Reconnect(again.on(), number(seconds.getValue(), 5, 3600, "."))).save();
+            refresh("Saved.");
+        });
+        row += ROW;
+        setting("Place and size", "Adjust…", "Move and resize the timers and pinned crafts", () -> minecraft.gui.setScreen(new MoveHudScreen(this)));
+        row += 2;
+        note("In your inventory you can also drag the timers, the pinned crafts and the item card directly, and resize them by the square at their corner.");
+    }
+    private void pins() {
+        if (!MapSupport.available()) { note("Install Xaero's Minimap or Charted 0.4.2+26.4 to use waypoints."); return; }
+        boolean charted = ChartedSupport.available(), xaero = XaeroSupport.available();
+        cell(0, 2, "Set waypoints", Settings.active.enabled(NAVIGATE), () -> toggle(NAVIGATE, "")).setTooltip(tip("Lets the map, chat and item list set a destination"));
+        cell(1, 2, "Import pins", Settings.active.enabled(PIN_IMPORT), () -> { toggle(PIN_IMPORT, ""); MapSupport.reloadImport(); }).setTooltip(tip("Adds the official map's places to your map mod"));
+        cell(2, 2, "Direction arrow", Settings.active.enabled(GUIDE_ARROW), () -> toggle(GUIDE_ARROW, ""));
         // Charted has its own beam switch.
-        boolean beam=XaeroSupport.available();
-        int size=beam?(half-2)/2:half;
-        feature(right(),155,size,beam?"Arrow":"Direction arrow",GUIDE_ARROW);
-        if(beam)feature(right()+half-size,155,size,"Beam",GUIDE_BEAM);
+        if (xaero) cell(3, 2, "Beam", Settings.active.enabled(GUIDE_BEAM), () -> toggle(GUIDE_BEAM, ""));
+        if (charted) cell(xaero ? 4 : 3, 2, "Cross-lobby book", Settings.active.enabled(SHARED_BOOK), () -> toggle(SHARED_BOOK, "Waypoint storage changes after restarting Minecraft."));
+        row += (charted && xaero ? 3 : 2) * ROW + 2;
+        labels.add(new Text(xaero && !charted ? "Places · each group is a set in Xaero's" : "Places", cx, row, DIM));
+        row += 11;
+        var names = MapSupport.categories();
+        for (int i = 0; i < names.size(); i++) {
+            String name = names.get(i);
+            Boolean visible = MapSupport.categoryVisible(name);
+            var b = cell(i, 2, name, Boolean.TRUE.equals(visible), () -> { MapSupport.toggleCategory(name); refresh(""); });
+            if (visible == null) { b.active = false; b.setMessage(Component.literal(name + " · …")); }
+        }
     }
-    @Override public void extractRenderState(GuiGraphicsExtractor g){
-        g.fill(x-6,y-3,x+w+6,y+222,0xF219242A);
-        g.fill(x-6,y-3,x+w+6,y-1,0xFF66CABB);
-        g.text(font,"ExileUtilities",x,y+5,0xFFF4FAF8,true);
-        if(tab==Tab.TIMERS && !custom)hint(g,110,"Warning before opening · minutes or always");
-        if(tab==Tab.TIMERS && custom){
-            hint(g,46,"Name and timing");hint(g,82,"Examples: 45m  /  18:00  /  20m 5h 30m");hint(g,132,"Saved timers · click the name to cycle");
-        }
-        if(tab==Tab.LOOT)hint(g,84,"Shown / hold key (toggled) / hidden");
-        if(tab==Tab.PINS && !MapSupport.available()){
-            hint(g,60,"Install Xaero's Minimap or Charted 0.4.2+26.4");
-            hint(g,72,"to use waypoints.");
-        }
-        if(tab==Tab.PINS && XaeroSupport.available() && !ChartedSupport.available())
-            g.text(font,font.plainSubstrByWidth("Each group is a set in Xaero's",half),right(),y+53,0xFFB4C6C7,false);
-        if(!message.isEmpty())g.text(font,font.plainSubstrByWidth(message,w),x,y+183,error?0xFFFF9990:0xFFA1DFC6,false);
+    private void toggle(Settings.Feature feature, String done) throws IOException { Settings.active.toggle(feature).save(); refresh(done); }
+    private static Tooltip tip(String text) { return Tooltip.create(Component.literal(text)); }
+
+    @Override public void extractRenderState(GuiGraphicsExtractor g) {
+        g.fill(x - 6, y - 2, x + w + 6, y + HEIGHT + 1, 0xF219242A);
+        g.fill(x - 6, y - 2, x + w + 6, y, 0xFF66CABB);
+        g.fill(x + side + 4, y + 6, x + side + 5, y + HEIGHT - 5, 0xFF34454D);
+        g.text(font, "ExileUtilities", x, y + 7, 0xFFF4FAF8, true);
+        g.text(font, section.label, cx, y + 7, 0xFF86DACE, true);
+        g.text(font, font.plainSubstrByWidth(section.about, cw), cx, y + 19, DIM, false);
+        for (var t : labels) g.text(font, t.text(), t.x(), t.y(), t.color(), false);
+        if (!message.isEmpty()) g.text(font, font.plainSubstrByWidth(message, cw - 76), cx, y + HEIGHT - 16, error ? 0xFFFF9990 : 0xFFA1DFC6, false);
         super.extractRenderState(g);
     }
-    private void hint(GuiGraphicsExtractor g,int row,String text){g.text(font,text,x,y+row,0xFFB4C6C7,false);}
 }

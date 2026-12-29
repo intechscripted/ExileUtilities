@@ -55,6 +55,11 @@ public final class PageScreen extends Screen {
     public static void register() {
         var category=KeyMapping.Category.register(net.minecraft.resources.Identifier.fromNamespaceAndPath("exiles_utilities","main"));
         exiles.combat.TipVisibility.registerKeys(category);
+        // The item list sees clicks and keys first, so typing in its search box cannot open a page.
+        JoinButton.register();
+        Reconnect.register();
+        exiles.items.HudMenu.register();
+        exiles.items.ItemBrowser.register(category);
         ItemWiki.register(category);
         exiles.social.SocialChat.register(category);
         settingsKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.exileutilities.settings",InputConstants.UNKNOWN.getValue(),category));

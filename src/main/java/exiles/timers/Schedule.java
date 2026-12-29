@@ -4,12 +4,16 @@ import java.time.Instant;
 import java.util.Locale;
 
 public record Schedule(String name, long anchor, int cycle, int duration) {
-    public static final Schedule GROTTO = new Schedule("Lakeside Grotto",
-            Instant.parse("2026-12-26T15:00:00Z").getEpochSecond(), 5 * 3600, 30 * 60);
+    /** The Elder Mines, with the opening times that the official world map uses. */
+    public static final java.util.List<Schedule> MINES = java.util.List.of(
+            elder("Lakeside Grotto", "00:00", 5), elder("Oceanic Cavern", "01:15", 5),
+            elder("Lair of Anubis", "02:30", 5), elder("Magma Chamber", "03:45", 5),
+            elder("Warden's Sanctum", "00:30", 9), elder("Depths of Despair", "05:00", 9));
 
-    public static final Schedule OCEANIC = new Schedule("Oceanic Cavern",
-            Instant.parse("2026-12-26T16:15:00Z").getEpochSecond(), 5 * 3600, 30 * 60);
-    public static final java.util.List<Schedule> MINES = java.util.List.of(GROTTO, OCEANIC);
+    private static Schedule elder(String name, String start, int hours) {
+        return new Schedule(name, Instant.parse("2026-04-15T" + start + ":00Z").getEpochSecond(), hours * 3600, 30 * 60);
+    }
+    static boolean builtIn(String name) { return MINES.stream().anyMatch(mine -> mine.name().equalsIgnoreCase(name)); }
 
     public record Entry(String text, boolean open, int remaining) {}
 

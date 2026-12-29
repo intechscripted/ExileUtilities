@@ -20,6 +20,11 @@ abstract class MineHud {
     }
 
     @Inject(method="extractHotbarAndDecorations", at=@At("TAIL"))
+    private void drawExilesCrafts(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        exiles.items.CraftHud.draw(graphics);
+    }
+
+    @Inject(method="extractHotbarAndDecorations", at=@At("TAIL"))
     private void drawExilesTimer(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         TimerHud.nextFrame();
         var mc = Minecraft.getInstance();

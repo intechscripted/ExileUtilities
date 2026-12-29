@@ -51,8 +51,8 @@ public final class WikiItems {
         String text=SEPARATORS.matcher(key(value).replace("'","").replace("stabilised","stabilized")).replaceAll(" ").strip();
         return text.replaceFirst(" (?:lv|lvl|level) ([0-9]+)$"," $1");
     }
-    static String byId(String id){return BY_ID.containsKey(id)?id:null;}
-    static String resolve(String input){
+    public static String byId(String id){return BY_ID.containsKey(id)?id:null;}
+    public static String resolve(String input){
         String normalized=key(input);
         if(BY_ID.containsKey(normalized))return normalized;
         String id=BY_NAME.get(words(normalized));

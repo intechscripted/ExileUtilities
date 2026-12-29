@@ -1,14 +1,14 @@
 # ExileUtilities player guide
 
-> Version 1.12.0 · Minecraft 26.4.1 · Fabric client mod for MineBounds Exiles
+> Version 1.13.0 · Minecraft 26.4.1 · Fabric client mod for MineBounds Exiles
 
-[Installation](#installation) · [Keybinds](#keybinds) · [Wiki and auction](#wiki-and-auction) · [Loot and timers](#loot-and-timers) · [Chat and players](#chat-and-players) · [Map and waypoints](#map-and-waypoints) · [Commands](#command-reference)
+[Installation](#installation) · [Keybinds](#keybinds) · [Wiki and auction](#wiki-and-auction) · [Items and crafting](#items-and-crafting) · [Timers](#timers) · [Chat and players](#chat-and-players) · [Map and waypoints](#map-and-waypoints) · [Commands](#command-reference)
 
 ## Installation
 
 1. Install Minecraft **26.4.1**, Java **25+**, Fabric Loader **0.20.1+**, and Fabric API for this Minecraft version.
-2. Download `ExileUtilities-1.12.0.jar` from the [release assets](https://github.com/intechscripted/ExileUtilities/releases). Close Minecraft, remove older ExileUtilities JARs and place the new JAR in your instance's `mods` folder. The waypoint helper is bundled; remove a separately installed `exiles-shared-waypoints-1.0.0.jar`.
-3. Launch Fabric, join `play.minebounds.com`, and run `/eu settings`.
+2. Download `ExileUtilities-1.13.0.jar` from the [release assets](https://github.com/intechscripted/ExileUtilities/releases). Close Minecraft, remove older ExileUtilities JARs and place the new JAR in your instance's `mods` folder. The waypoint helper is bundled; remove a separately installed `exiles-shared-waypoints-1.0.0.jar`.
+3. Launch Fabric, press **Join MineBounds Exiles** on the title screen, and run `/eu settings`. The button connects straight away and can be switched off under **General**.
 
 The embedded wiki and map require 64-bit Windows and the [Microsoft Edge WebView2 Runtime (Evergreen x64)](https://developer.microsoft.com/microsoft-edge/webview2/consumer/). Version 1.11.11 bundles the SDK support libraries, so you do not need Visual Studio installed to use these features. Map mods are optional. ExileUtilities supports **Xaero's Minimap 26.6.4** with or without **Xaero's World Map 1.47.5**, and **Charted 0.4.2+26.4**. If Charted is installed it must be that exact version.
 
@@ -20,7 +20,8 @@ The embedded wiki and map require 64-bit Windows and the [Microsoft Edge WebView
 | `F8` | Open the in-game wiki |
 | `U` | Look up a hovered item in the wiki |
 | `J` | Search the auction house for a hovered item |
-| `Left Ctrl` | Hold to show item sources in toggled mode |
+| `R` | Show the recipe of a hovered item in the item list |
+| `Left Ctrl` | Hold to show tooltip parts in toggled mode |
 | Unbound | Utility settings, next chat tab, previous chat tab |
 
 Rebind keys in `/eu settings` > **Key binds**, or Minecraft **Options > Controls > Key Binds > ExileUtilities**.
@@ -30,17 +31,54 @@ Rebind keys in `/eu settings` > **Key binds**, or Minecraft **Options > Controls
 - Hover an inventory or container item or a supported `/unlocks` card and press **U**. Follow linked ingredients and click **Back** to revisit the recipe. Press Esc or click outside the panel to close it.
 - Press **F8** for the wiki home. Type part of a name after `/eu wiki`, select a suggestion with the arrow keys and use Tab to complete it. The bundled lookup index contains 900 items, 117 mobs and 5 boss guides. Use `mob:cod` to disambiguate the mob Cod.
 - Hover an item and press **J**, or use `/eu ah <item>`. The mod opens and fills the recognised server auction search. If the server menu asks for confirmation, check the filled name and press Search. Esc cancels a pending lookup.
-- Enable or disable these shortcuts from **Map & wiki** in `/eu settings`.
+- Switch the wiki and auction keys for items on or off under **Item list** in `/eu settings`, and the F7 and F8 keys under **Map & wiki**.
 
-## Loot and timers
+## Items and crafting
 
-**Item sources:** Hover a recognised item to read its **Dropped by** list. Each coloured mob name indicates that mob's drop tier for the item. In `/eu settings` > **Loot**, choose shown, held-key (toggled), or hidden. `/eu combat inspect <mob>` lists the mob's known drops in chat.
+### Item list
 
-**Mine events:** Lakeside Grotto and Oceanic Cavern have 30-minute openings every five hours. The HUD counts down to opening, then closing. By default it starts in the top-left under the booster area and shows closed events within 30 minutes of opening.
+Every Exiles item is listed at the right of your inventory and of container menus. Use the arrows or the mouse wheel to change page. The list hides when the screen has no room for it.
 
-**Move the timers:** Open `/eu settings` > **Timers** > **Move timers**, or type `/eu position move`, and drag them anywhere on the screen. Arrow keys nudge them, and **Reset** puts them back. The **Position** button cycles through the four corners instead. In a corner, they move clear of Xaero's minimap.
+- **Search** by name. `@bow`, `@rare` and other words after `@` match the kind or rarity, `#boomer` matches merchants, mobs and materials, and `@craftable` lists everything with a recipe. Right-click the search box to clear it.
+- **Click** an item for its stats, its recipe with what you already carry, where to get it, what it is needed for and where to make it. Items inside the panel can be clicked too, and the tabs that then appear on its left edge are the way back to the items you came from. Opening another item from the list starts over. Esc closes the panel.
+- **Move or resize the item card:** drag it by any empty part, such as its title, and drag the square at its bottom corner to resize it from 50% to 200%. **Item list > Item card place and size > Reset** puts it back.
+- **Click a place** in the panel, such as a crafting table, to set a waypoint there. It shows the distance and the direction from where you look. This needs Xaero's Minimap or Charted.
+- **Right-click** a craftable item to pin or unpin its craft.
+- **U** opens the wiki page and **J** searches auctions for the item under the mouse. **R** opens the recipe of an item in your inventory.
 
-**Custom timers:** Under `/eu settings` > **Timers**, use **Manage custom timers**, or run `/eu addtimer`. Set a delay, a repeating interval, a UK 24-hour clock time, or an opening duration. Timers use the clock and catch up after time offline.
+In `/eu settings` > **Item list**, show the list everywhere, only beside your own inventory, or not at all.
+
+### Pinned crafts
+
+Pin a craft from the item list or with `/eu craft <item>`. The panel on your screen shows every step in order. When a part has a recipe of its own, that recipe comes first: material + material = part, then part + material = final item. Counts follow the items you carry, and a step disappears once you have made its result. The item shows **Crafted** when you have it.
+
+- Pin up to five crafts. Two pins never count the same material twice. Use **-** and **+** in the item's panel to craft more than one.
+- Only items in your inventory count, not items in storage.
+- In your inventory or a container, click the **x** beside a pinned craft to unpin it.
+- The mine timers move the same way.
+- In your inventory or a container, drag the panel to move it, and drag the square at its corner or scroll over it to resize it. It goes behind the menu where it would cover slots. You can also use `/eu settings` > **Pinned crafts** > **Place and size**, or `/eu position move`.
+- Switch **Style** between names and icons only.
+
+### Item tooltips
+
+Tooltips can show three extra parts: the **runed crafting recipe**, what the item is **needed for**, and the mobs it is **dropped by**. Each coloured mob name indicates that mob's drop tier for the item. In `/eu settings` > **Item tooltips**, set each part to **Shown**, **Toggled** (only while you hold the key, Left Ctrl by default) or **Hidden**. `/eu combat inspect <mob>` lists a mob's known drops in chat.
+
+## Timers
+
+**Elder Mines:** All six mines open for 30 minutes. Lakeside Grotto, Oceanic Cavern, Lair of Anubis and Magma Chamber open every five hours; Warden's Sanctum and Depths of Despair open every nine. Switch each one on or off in `/eu settings` > **Mine timers**. The HUD counts down to opening, then closing. By default it starts in the top-left under the booster area and shows closed events within 30 minutes of opening.
+
+**Move and resize:** Open `/eu settings` > **Mine timers** > **Place and size**, or type `/eu position move`. Drag the timers or the pinned crafts anywhere on the screen, and drag the square at a panel's corner to resize it from 50% to 200%. The scroll wheel, **+** and **-** also resize, and arrow keys nudge. Each panel keeps its own size. **Reset both** puts everything back. The **Corner** button cycles through the four corners instead. In a corner, they move clear of Xaero's minimap.
+
+**Custom timers:** Use `/eu settings` > **Custom timers**, or run `/eu addtimer`. Set a delay, a repeating interval, a UK 24-hour clock time, or an opening duration. Timers use the clock and catch up after time offline.
+
+## Auto reconnect
+
+When MineBounds closes, restarts or your connection is lost, the disconnect screen shows:
+
+- **Reconnect now:** joins again straight away.
+- **Auto reconnect:** joins again by itself after the wait in the box beside it, and keeps trying while that screen is open. Choose 5 to 3600 seconds. It is off until you switch it on, and the game remembers your choice.
+
+You can also change both in `/eu settings` > **General**. **Back to Server List** stops it. It does not rejoin by itself after a ban, an AFK kick, a login from another place or another kick that waiting cannot solve.
 
 ## Chat and players
 
@@ -77,13 +115,13 @@ In Charted, saved pins go into the **Exiles · Chat** group. In Xaero's they go 
 
 ## Map and waypoints
 
-If the map or wiki appears only when you tab out of fullscreen, open **/eu settings > Map & wiki** and set **Page display** to **Windowed**. Minecraft switches back to fullscreen when you close the page. **As game** keeps your usual display mode.
+If the map or wiki appears only when you tab out of fullscreen, open **/eu settings > Map & wiki** and set **Fullscreen** to **Windowed**. Minecraft switches back to fullscreen when you close the page. **Keep** keeps your usual display mode.
 
-The cyan **You** marker shows your own location on the embedded world map, with or without a map mod. The map centres near you when it opens. After panning away, select **Find me**. You can turn the marker off under **/eu settings > Map & wiki > Show my location**.
+The cyan **You** marker shows your own location on the embedded world map, with or without a map mod. The map centres near you when it opens. After panning away, select **Find me**. You can turn the marker off under **/eu settings > Map & wiki > My location on the map**.
 
 Press **F7** to search the world map; choose a marker for its details. With Xaero's Minimap or Charted installed, **Copy & navigate** copies the coordinates and immediately sets the destination, replacing the previous map destination. If both are installed, it is set in both. Without either, the button explains what to install.
 
-**Direction arrow:** an arrow near the top of the screen, with the name and distance, leads you to your destination in Xaero's Minimap or Charted. It turns green when you face the right way. In Charted it follows whichever waypoint Charted is leading you to. Switch it on or off under **/eu settings > Map pins**, or use **/eu cancel** to stop navigating.
+**Direction arrow:** an arrow near the top of the screen, with the name and distance, leads you to your destination in Xaero's Minimap or Charted. It turns green when you face the right way. In Charted it follows whichever waypoint Charted is leading you to. Switch it on or off under **/eu settings > Waypoints**, or use **/eu cancel** to stop navigating.
 
 ### Xaero's Minimap
 
@@ -93,8 +131,8 @@ ExileUtilities adds 336 locations to Xaero's Minimap in nine waypoint sets: Exil
 - Choose a set from Xaero's waypoint set menu, or turn on **Render All Waypoint Sets** to see every group at once.
 - Mines A to Z and their flight points show the mine's letter. Other pins show the initials of their name, coloured by group.
 - Your **Default** set is left alone. Pins that you edit or delete stay that way.
-- Use **/eu settings > Map pins** to remove or add a group's set, or **Auto-import pins** to remove them all. Adding a group again restores its original pins. Your own waypoints in these sets are kept.
-- A beacon beam marks destinations and temporary waypoints. The arrow follows the newest one. **/eu settings > Map pins > Beam** switches the beam off.
+- Use **/eu settings > Waypoints** to remove or add a group's set, or **Import pins** to remove them all. Adding a group again restores its original pins. Your own waypoints in these sets are kept.
+- A beacon beam marks destinations and temporary waypoints. The arrow follows the newest one. **/eu settings > Waypoints > Beam** switches the beam off.
 - A destination is saved in your current waypoint set and is removed when you reach it. Set it from the main Exiles world, not the network lobby.
 
 > ExileUtilities disables other players on Xaero's Minimap and World Map **on every server**: the entity radar, tracked players and their switches. If a Xaero's version does not support the lock, the game stops at startup with a message.
@@ -103,7 +141,7 @@ ExileUtilities adds 336 locations to Xaero's Minimap in nine waypoint sets: Exil
 
 Optional Charted integration imports 336 locations into nine groups: mines, special mines, hostile camps, safe camps, bosses, NPCs & shops, flight points, portals and spawn. Select **Group** in Charted with an empty search. Groups start collapsed; imported pins appear within 100 blocks and show beams within 60 blocks.
 
-Personal waypoints carry across Exiles lobbies by default. The **Map pins** settings tab controls imports, category visibility and **Cross-lobby book** (restart after changing it). Mapping pauses in the network lobby; the main-world map filters recognised blue lobby-island chunks and can restore complete main-world scans from history. Revisit unexplored areas to map them.
+Personal waypoints carry across Exiles lobbies by default. The **Waypoints** settings section controls imports, category visibility and **Cross-lobby book** (restart after changing it). Mapping pauses in the network lobby; the main-world map filters recognised blue lobby-island chunks and can restore complete main-world scans from history. Revisit unexplored areas to map them.
 
 > ExileUtilities disables Charted's other-player radar and locator **on every server** while both mods are loaded. It validates the exact compatible Charted version at startup.
 
@@ -142,7 +180,7 @@ Ready-to-use examples:
 | --- | --- |
 | `/eu` | List countdowns and HUD settings |
 | `/eu position <corner>` | Set top-left, top-right, bottom-left or bottom-right |
-| `/eu position move` | Drag the timers anywhere on the screen |
+| `/eu position move` | Move and resize the timers and pinned crafts |
 | `/eu warning <minutes>` | Set lead time from 0–300 minutes (default 30; 0 shows only open windows) |
 | `/eu warning always` | Show count-downs throughout the cycle |
 | `/eu addtimer <name> <time>` | Create a repeating delay or UK clock-time timer |
@@ -160,18 +198,22 @@ The open duration must be shorter than the repeat interval. Use durations such a
 /eu removetimer "Mine Run"
 ```
 
-### Item sources
+### Items and crafting
 
 | Command | Action |
 | --- | --- |
-| `/eu sourcetips` | Check current tooltip mode |
-| `/eu sourcetips shown` | Always show source mobs (default) |
-| `/eu sourcetips toggled` | Show source mobs while the bound key is held |
-| `/eu sourcetips hidden` | Hide the Dropped by section |
+| `/eu craft <item>` | Pin a craft, or unpin it; Tab completes items |
+| `/eu craft` | List pinned crafts and their progress |
+| `/eu craft clear` | Unpin every craft |
+| `/eu recipetips <mode>` | Runed crafting recipe in tooltips: `shown` (default), `toggled` or `hidden` |
+| `/eu neededtips <mode>` | Needed for in tooltips: `shown` (default), `toggled` or `hidden` |
+| `/eu sourcetips <mode>` | Dropped by in tooltips: `shown` (default), `toggled` or `hidden` |
 | `/eu combat` | Show the mob lookup command |
 | `/eu combat inspect <mob>` | List a mob's drops and rarity tiers |
 
 ```text
+/eu craft Heavy Bow
+/eu recipetips toggled
 /eu combat inspect Bogged Warrior
 ```
 

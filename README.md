@@ -10,10 +10,10 @@ ExileUtilities is an open-source, client-side Fabric mod for MineBounds Exiles. 
 
 ## Installation
 
-1. Download **ExileUtilities-1.12.0.jar** from [Releases](https://github.com/intechscripted/ExileUtilities/releases) under **Assets**. The SHA-256 checksum is attached alongside the download.
+1. Download **ExileUtilities-1.13.0.jar** from [Releases](https://github.com/intechscripted/ExileUtilities/releases) under **Assets**. The SHA-256 checksum is attached alongside the download.
 2. Install Minecraft **26.4.1**, Java **25+**, Fabric Loader **0.20.1+** and Fabric API for Minecraft 26.4.1.
 3. Close Minecraft, remove the previous ExileUtilities JAR (and any separate Exiles shared-waypoints helper) from your instance's `mods` folder, and place the new JAR there.
-4. Launch Fabric, join `play.minebounds.com` and type `/eu settings`.
+4. Launch Fabric, press **Join MineBounds Exiles** on the title screen and type `/eu settings`.
 
 > **Windows requirement:** The embedded wiki and map display live MineBounds pages through the bundled [Windows page host](src/pagehost). These views require 64-bit Windows and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/consumer/). The JAR includes the desktop support files. See the [requirements and troubleshooting notes](BUILDING.md). 
 
@@ -31,9 +31,21 @@ Hover an item and press **J** to open the auction house, fill in its name and st
 
 ![Check current auction listings for a hovered item; seller names are hidden.](docs/previews/auction-house.gif)
 
-### Item drop sources
+### Item list
 
-See exactly which mobs are known to drop an item by hovering it. Names are coloured by the drop tier for that item. Show sources all the time, only while holding a key, or hide them. Use `/eu combat inspect Bogged Warrior` to read a mob's full drop list in chat.
+Open your inventory or a container and every Exiles item is listed beside it. Search by name, or use `@bow` and `@rare` for a kind or rarity, `#boomer` for a merchant, mob or material, and `@craftable` for items with a recipe. Click an item for its stats, its recipe with what you already carry, where to get it, what it is needed for, and the crafting tables with their distance and direction. Click a table or merchant to set a waypoint. Drag the card anywhere by an empty part, and drag the square at its corner to resize it. **U** and **J** work on listed items too, and **R** opens the recipe of any item you hover.
+
+![The item list beside the inventory, with the panel of one item open.](docs/previews/item-list.png)
+
+### Pinned crafts
+
+Right-click a craftable item in the list, or type `/eu craft Heavy Bow`, to pin it to your screen. The panel shows the whole chain, such as material + material = part, then part + material = final item, and counts what you carry as you play. Pin up to five crafts, choose how many of each, and move or resize the panel, and the mine timers, by dragging them in your inventory or under **/eu settings > Pinned crafts > Place and size**.
+
+![A pinned craft with its steps and progress.](docs/previews/pinned-crafts.png)
+
+### Item tooltips
+
+Hover an item to see its runed crafting recipe, what it is needed for, and which mobs are known to drop it. Mob names are coloured by the drop tier for that item. Set each part to **Shown**, **Toggled** (only while holding a key) or **Hidden** in **/eu settings > Item tooltips**. Use `/eu combat inspect Bogged Warrior` to read a mob's full drop list in chat.
 
 ![Mob drop sources for Windseed.](docs/previews/drop-source-list.png)
 
@@ -67,15 +79,15 @@ Right-click detected coordinates to copy them, open the location on your map, or
 
 ### World map and navigation
 
-A live cyan **You** marker shows your own location on the Exiles overworld map, with or without a map mod. The map centres near you on opening. Select **Find me** to recenter after panning, or toggle **Show my location** in **Map & wiki** settings.
+A live cyan **You** marker shows your own location on the Exiles overworld map, with or without a map mod. The map centres near you on opening. Select **Find me** to recenter after panning, or switch **My location on the map** in **Map & wiki** settings.
 
-**Fullscreen troubleshooting:** If the map or wiki appears only when you tab out, open **/eu settings > Map & wiki** and set **Page display** to **Windowed**. Minecraft switches back to fullscreen when you close the page. **As game** keeps your usual display mode.
+**Fullscreen troubleshooting:** If the map or wiki appears only when you tab out, open **/eu settings > Map & wiki** and set **Fullscreen** to **Windowed**. Minecraft switches back to fullscreen when you close the page. **Keep** keeps your usual display mode.
 
 Press **F7** to search the live world map and choose a marker for more information. With Xaero's Minimap or Charted installed, **Copy & navigate** sets the destination in one click, and an on-screen arrow leads you there.
 
 ![Open a map marker, choose Copy & navigate in Charted and follow the waypoint beam.](docs/previews/world-map.gif)
 
-**Optional Xaero's Minimap integration:** adds the 336 Exiles locations to **Xaero's Minimap 26.6.4** in nine waypoint sets, such as **Exiles Mines** and **Exiles Bosses**. Pins within 100 blocks show on the minimap and in the world; **Xaero's World Map 1.47.5** shows them all. Pick a set in Xaero's, or render all sets to see everything. Switch groups on or off in **/eu settings > Map pins**.
+**Optional Xaero's Minimap integration:** adds the 336 Exiles locations to **Xaero's Minimap 26.6.4** in nine waypoint sets, such as **Exiles Mines** and **Exiles Bosses**. Pins within 100 blocks show on the minimap and in the world; **Xaero's World Map 1.47.5** shows them all. Pick a set in Xaero's, or render all sets to see everything. Switch groups on or off in **/eu settings > Waypoints**.
 
 **Optional Charted integration:** use exactly **Charted 0.4.2+26.4**. It supports importing 336 locations into nine groups, shared waypoints across Exiles lobbies and filtering recognised lobby terrain from the main-world map. Other Charted versions prevent startup. The waypoint helper is included in the JAR.
 
@@ -83,7 +95,7 @@ Press **F7** to search the live world map and choose a marker for more informati
 
 ### Event and custom timers
 
-Track the Lakeside Grotto and Oceanic Cavern openings and closing times directly on your HUD. Choose the display corner and lead time, or create custom repeating timers. For example:
+Track when all six Elder Mines open and close directly on your HUD: Lakeside Grotto, Oceanic Cavern, Lair of Anubis, Magma Chamber, Warden's Sanctum and Depths of Despair. Show only the ones you want, move and resize the timers, choose the lead time, or create custom repeating timers. For example:
 
 ```text
 /eu addtimer Boost 45m
@@ -93,11 +105,15 @@ Track the Lakeside Grotto and Oceanic Cavern openings and closing times directly
 
 ![Mine event countdowns.](docs/previews/event-countdowns.png)
 
+### Join button and auto reconnect
+
+Press **Join MineBounds Exiles** on the title screen to connect straight away. When the server closes or restarts, switch on **Auto reconnect** on the disconnect screen and choose how many seconds to wait between tries.
+
 ### Settings
 
-Everything is accessible from **/eu settings**. Change keyboard shortcuts, source tooltip mode, timer layout, map/wiki shortcuts, optional Xaero's and Charted pins, chat rules, filters, alerts and player utilities.
+Everything is accessible from **/eu settings**. Pick a section on the left: mine timers, custom timers, item list, item tooltips, pinned crafts, map & wiki, waypoints, general, chat & players, or key binds.
 
-![The settings screen switches between Timers, Loot, Map & wiki and Charted.](docs/previews/settings.gif)
+![The settings screen with its sections on the left.](docs/previews/settings.png)
 
 ## Quick controls
 
@@ -105,12 +121,14 @@ Everything is accessible from **/eu settings**. Change keyboard shortcuts, sourc
 | --- | --- |
 | **U** | Wiki lookup for hovered item |
 | **J** | Auction lookup for hovered item |
+| **R** | Show the recipe of the hovered item |
 | **F7** | Open world map |
 | **F8** | Open wiki |
-| `Left Ctrl` | Hold to show item sources in toggled mode |
+| `Left Ctrl` | Hold to show tooltip parts in toggled mode |
 | `/eu settings` | Mod settings |
 | `/eu wiki <name>` | Search the wiki |
 | `/eu ah <item>` | Search the auction house |
+| `/eu craft <item>` | Pin or unpin a craft |
 | `/eu combat inspect <mob>` | Read a mob's drops |
 | `/eu addtimer <name> <time>` | Create a custom timer |
 | `/eu` | Show current timers |

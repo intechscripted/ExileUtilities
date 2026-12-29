@@ -21,6 +21,11 @@ public final class Places {
     }
 
     public static List<String> categories(){return GROUPS.values().stream().sorted().toList();}
+    /** Where a merchant stands as x, y, z. Null when the map does not list them, or lists several. */
+    public static int[] merchant(String name){
+        var found=ALL.stream().filter(p->p.layer().equals("npc") && p.name().equalsIgnoreCase(name)).toList();
+        return found.size()==1?new int[]{found.getFirst().x(),found.getFirst().y(),found.getFirst().z()}:null;
+    }
     static String layer(String category){
         for(var group:GROUPS.entrySet())if(group.getValue().equals(category))return group.getKey();
         throw new IllegalArgumentException("Unknown pin category "+category);

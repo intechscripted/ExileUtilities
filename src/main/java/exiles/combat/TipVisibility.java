@@ -14,7 +14,9 @@ import org.lwjgl.sdl.SDLMouse;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.*;
 
 public enum TipVisibility {
-    SOURCES("sourcetips","sourceTipMode","Item sources",KeyMappingContext.IN_SCREEN);
+    RECIPE("recipetips","recipeTipMode","Runed crafting recipe"),
+    NEEDED("neededtips","neededTipMode","Needed for"),
+    SOURCES("sourcetips","sourceTipMode","Dropped by");
 
     enum Mode {
         HIDDEN, SHOWN, TOGGLED;
@@ -27,15 +29,14 @@ public enum TipVisibility {
     }
 
     private final String command, setting, label;
-    private final KeyMappingContext context;
-    private KeyMapping binding;
-    TipVisibility(String command,String setting,String label,KeyMappingContext context){
-        this.command=command;this.setting=setting;this.label=label;this.context=context;
+    // One key shows every section that is set to toggled.
+    private static KeyMapping binding;
+    TipVisibility(String command,String setting,String label){
+        this.command=command;this.setting=setting;this.label=label;
     }
     public static void registerKeys(KeyMapping.Category category){
-        for(var tip:values())
-            tip.binding=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.exileutilities."+tip.command,
-                    InputConstants.KEY_LCONTROL,category),tip.context);
+        binding=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.exileutilities.sourcetips",
+                InputConstants.KEY_LCONTROL,category),KeyMappingContext.IN_SCREEN);
     }
     public boolean visible(Minecraft mc){
         Mode mode=mode();
@@ -43,13 +44,15 @@ public enum TipVisibility {
     }
     Mode mode(){return Mode.from(CombatProfile.get(setting));}
     public String modeLabel(){return mode().label();}
+    public String label(){return label;}
+    public static String keyName(){return binding.isUnbound()?"a key you choose":KeyMappingHelper.getBoundKeyOf(binding).getDisplayName().getString();}
     public void cycle()throws IOException{
         var current=mode();
         var next=switch(current){case SHOWN -> Mode.TOGGLED;case TOGGLED -> Mode.HIDDEN;case HIDDEN -> Mode.SHOWN;};
         CombatProfile.set(Map.of(setting,next.ordinal()));
     }
-    private boolean held(Minecraft mc){
-        if(binding==null || binding.isUnbound() || !mc.isWindowActive() || !context.isActive(mc))return false;
+    private static boolean held(Minecraft mc){
+        if(binding==null || binding.isUnbound() || !mc.isWindowActive() || !KeyMappingContext.IN_SCREEN.isActive(mc))return false;
         var key=KeyMappingHelper.getBoundKeyOf(binding);
         int code=key.getValue();
         if(key.getType()==InputConstants.Type.MOUSE)
@@ -72,8 +75,7 @@ public enum TipVisibility {
                 }
                 try{CombatProfile.set(Map.of(tip.setting,mode.ordinal()));}
                 catch(IOException ex){src.sendError(Component.literal("Could not save the tooltip setting."));return 0;}
-                String key=KeyMappingHelper.getBoundKeyOf(tip.binding).getDisplayName().getString();
-                String hint=mode==Mode.TOGGLED?" Hold "+key+" to show.":"";
+                String hint=mode==Mode.TOGGLED?" Hold "+keyName()+" to show.":"";
                 src.sendFeedback(Component.literal(tip.label+" "+mode.label()+"."+hint));return 1;
             }));
             root.then(branch);

@@ -95,18 +95,23 @@ public final class ItemWiki {
         if(id!=null){unlockId=id;unlockScreen=mc.gui.screen();unlockX=mx;unlockY=my;}
     }
     private static void clearDirect(){directScreen=null;directItem=null;unlockScreen=null;unlockId=null;}
+    public static String keyName(boolean auction){
+        return KeyMappingHelper.getBoundKeyOf(auction?auctionKey:key).getDisplayName().getString();
+    }
+    /** True while the embedded wiki covers this screen. */
+    public static boolean covers(Screen screen){return panel!=null && owner==screen;}
+    /** Opens the wiki page of a known item over this screen, or searches for it in the auction house. */
+    public static boolean openItem(Screen screen,Minecraft mc,String id,boolean auction){
+        return auction?AuctionSearch.open(mc,WikiItems.itemName(id)):show(screen,route(id,id,""));
+    }
     private static boolean open(Screen screen,Minecraft mc,boolean auction){
         if(!CombatHud.on(mc) || mc.gui.screen()!=screen || !Settings.active.enabled(auction?Settings.Feature.AH_KEY:Settings.Feature.ITEM_KEY))return false;
+        String listed=exiles.items.ItemBrowser.hovered(screen);
+        if(listed!=null)return openItem(screen,mc,listed,auction);
         if(unlockScreen==screen && Math.abs(mc.mouseHandler.getScaledXPos(mc.getWindow())-unlockX)<=2 &&
                 Math.abs(mc.mouseHandler.getScaledYPos(mc.getWindow())-unlockY)<=2)
             return auction?AuctionSearch.open(mc,WikiItems.itemName(unlockId)):show(screen,unlockRoute(unlockId));
-        ItemStack stack=ItemStack.EMPTY;
-        if(directScreen==screen && Math.abs(mc.mouseHandler.getScaledXPos(mc.getWindow())-directX)<=2 &&
-                Math.abs(mc.mouseHandler.getScaledYPos(mc.getWindow())-directY)<=2)stack=directItem;
-        if(stack.isEmpty() && screen instanceof AbstractContainerScreen<?> && screen instanceof HoveredSlotAccess access){
-            var widget=access.exilesHoveredSlot();
-            if(widget!=null && widget.slot().isActive())stack=widget.slot().getItem();
-        }
+        ItemStack stack=hoveredStack(screen,mc);
         if(stack.isEmpty())return false;
         var model=stack.get(DataComponents.ITEM_MODEL);
         String modelId=model!=null && model.getNamespace().equals("nexo")?model.getPath():"";
@@ -117,6 +122,17 @@ public final class ItemWiki {
         if(auction)return AuctionSearch.open(mc,WikiItems.itemName(slug!=null?slug:name));
         String page=route(slug,name,modelId);
         return show(screen,page);
+    }
+    /** The item under the mouse, in a slot or in a dialog. */
+    public static ItemStack hoveredStack(Screen screen,Minecraft mc){
+        ItemStack stack=ItemStack.EMPTY;
+        if(directScreen==screen && Math.abs(mc.mouseHandler.getScaledXPos(mc.getWindow())-directX)<=2 &&
+                Math.abs(mc.mouseHandler.getScaledYPos(mc.getWindow())-directY)<=2)stack=directItem;
+        if(stack.isEmpty() && screen instanceof AbstractContainerScreen<?> && screen instanceof HoveredSlotAccess access){
+            var widget=access.exilesHoveredSlot();
+            if(widget!=null && widget.slot().isActive())stack=widget.slot().getItem();
+        }
+        return stack;
     }
     private static boolean show(Screen screen,String page){
         owner=screen;

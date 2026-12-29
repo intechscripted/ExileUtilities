@@ -20,15 +20,15 @@ public final class TimerSpot {
         return count;
     }
 
-    /** The first text baseline for timers that would start at y and cover left to right. */
-    public static int y(int y, int rows, int left, int right, int lines, int screenHeight) {
+    /** The first text baseline for timers that would start at y, take up this height and cover left to right. */
+    public static int y(int y, int height, int left, int right, int lines, int screenHeight) {
         var map = XaeroSupport.minimapBox();
-        return map == null ? y : clear(y, rows, left, right, map.withLines(lines, screenHeight), screenHeight);
+        return map == null ? y : clear(y, height, left, right, map.withLines(lines, screenHeight), screenHeight);
     }
 
-    static int clear(int y, int rows, int left, int right, Box map, int screenHeight) {
-        int top = y - 3, height = rows * 15;
-        if (rows == 0 || left >= map.right() || right <= map.left() || top >= map.bottom() || top + height <= map.top()) return y;
+    static int clear(int y, int height, int left, int right, Box map, int screenHeight) {
+        int top = y - 3;
+        if (height == 0 || left >= map.right() || right <= map.left() || top >= map.bottom() || top + height <= map.top()) return y;
         int below = map.bottom() + 6, above = map.top() - height;
         boolean topHalf = (map.top() + map.bottom()) / 2 < screenHeight / 2;
         if (topHalf && below + height <= screenHeight) return below;
