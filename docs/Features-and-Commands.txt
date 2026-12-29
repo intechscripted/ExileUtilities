@@ -1,4 +1,4 @@
-ExileUtilities 1.11.13
+ExileUtilities 1.12.0
 MineBounds Exiles | Player guide
 
 INSTALL AND GET STARTED
@@ -6,7 +6,7 @@ INSTALL AND GET STARTED
 Use Minecraft 26.4.1, Java 25 or later, Fabric Loader 0.20.1 or later,
 and Fabric API for Minecraft 26.4.1.
 
-1. Download ExileUtilities-1.11.13.jar from Assets on the v1.11.13 GitHub
+1. Download ExileUtilities-1.12.0.jar from Assets on the v1.12.0 GitHub
    release.
 2. Close Minecraft and replace the previous ExileUtilities JAR in your
    instance's mods folder. The waypoint helper comes in this JAR, so
@@ -17,7 +17,9 @@ The embedded map and wiki use the live MineBounds pages. They require
 64-bit Windows and the Microsoft Edge WebView2 Runtime (Evergreen x64).
 The mod includes the support libraries for the embedded browser.
 
-Charted is optional. If you use it, install version 0.4.2+26.4.
+Map mods are optional. Xaero's Minimap 26.6.4 is supported, with or
+without Xaero's World Map 1.47.5. If you use Charted, install version
+0.4.2+26.4.
 ExileUtilities checks that exact version at startup when Charted is
 installed because the player radar and locator lock depends on it.
 
@@ -42,7 +44,7 @@ Wiki and world map
   Page display to Windowed. Closing the page restores fullscreen.
   The cyan You marker follows your position in the Exiles overworld.
   Choose Find me to centre the map. Turn it off under /eu settings >
-  Map & wiki > Show my location. This works without Charted.
+  Map & wiki > Show my location. This works without a map mod.
 
   Press F7 for the searchable map and select a marker for details. Press
   F8 to open the wiki. Esc or a click outside the panel closes it.
@@ -68,10 +70,41 @@ Auction search
   In /eu settings > Map & wiki, you can switch off the auction shortcut
   or the wiki and map shortcuts.
 
+DIRECTION ARROW
+
+An arrow near the top of the screen, with the name and distance, leads
+you to your destination in Xaero's Minimap or Charted. It turns green
+when you face the right way. Switch it on or off in /eu settings > Map
+pins, or type /eu cancel to stop navigating.
+
+XAERO'S MINIMAP WAYPOINTS
+
+With Xaero's Minimap installed, ExileUtilities adds 336 locations in nine
+waypoint sets, one for each group listed under Charted below. Pins within 100 blocks show on
+the minimap and in the world. Xaero's World Map shows all of them.
+
+Choose a set, such as Exiles Mines, from Xaero's waypoint set menu. Turn
+on Render All Waypoint Sets to see every group at once. Your Default set
+is left alone. Use /eu settings > Map pins to remove or add groups.
+
+Mines A to Z and their flight points show the mine's letter. Other pins
+show the initials of their name, coloured by group.
+
+ExileUtilities turns off other players on Xaero's Minimap and World Map
+on every server, including tracked players. A Xaero's version that the
+lock does not support stops the game at startup with a message.
+
+On an Exiles world-map marker, click Copy & navigate in Xaero's to set a
+destination. It replaces the previous map destination and is removed
+when you reach it. Set it from the main Exiles world, not the lobby.
+
+A beacon beam marks destinations and temporary waypoints. Switch it off
+under /eu settings > Map pins > Beam.
+
 CHARTED WAYPOINTS
 
 With Charted installed, ExileUtilities turns off Charted's player radar
-and locator. The Charted tab in /eu settings controls automatic pin
+and locator. The Map pins tab in /eu settings controls automatic pin
 imports, category visibility and the Cross-lobby book. Your waypoints
 carry across Exiles lobbies by default. Restart Minecraft after changing
 the Cross-lobby book setting.
@@ -85,8 +118,8 @@ beams within 60 blocks.
 
 On an Exiles world-map marker, click Copy & navigate in Charted.
 One click copies the coordinates and starts navigation. The destination
-replaces any previous map destination. Without Charted, the button shows
-the version required for waypoints.
+replaces any previous map destination. Without a map mod, the button
+shows what to install.
 
 Charted mapping pauses in the network lobby. The current main-world map
 filters out recognised chunks of the blue lobby island and can restore
@@ -104,7 +137,8 @@ The Lakeside Grotto and Oceanic Cavern timers count down to scheduled
 30-minute openings every five hours, then show time until closing. The
 HUD starts in the top-left below the booster area and shows closed
 timers within 30 minutes of opening. Timers use the clock and catch up
-after time offline. For your own events, choose Manage custom timers in
+after time offline. To move them, choose Move timers in /eu settings >
+Timers and drag them anywhere on the screen. For your own events, choose Manage custom timers in
 /eu settings > Timers or use /eu addtimer.
 
 CHAT, PLAYER NOTES AND CHAT COORDINATES
@@ -174,14 +208,15 @@ Player menu and notebook
   entries.
 
 Chat coordinates
-  Right-click an underlined chat coordinate to copy it, open Charted
+  Right-click an underlined chat coordinate to copy it, open your map
   at that spot, or save a temporary or permanent waypoint. Left-click
   also works when the chat input is empty. With an X/Z coordinate,
-  Charted can open directly and saving a waypoint asks for the height (Y).
-  Charted is required to open the map or save a waypoint. Copying works
-  on its own.
+  the map can open directly and saving a waypoint asks for the height (Y).
+  Saving needs Xaero's Minimap or Charted. Opening the map needs Xaero's
+  World Map or Charted. Copying works on its own.
 
-  Saved pins go in the Exiles Chat group. The mod detects an existing
+  Charted pins go in the Exiles Chat group, and Xaero's pins go in your
+  current waypoint set. The mod detects an existing
   permanent chat pin in the same position. Under Map & navigation, set
   the pin colour and choose whether to show horizontal distance.
 
@@ -193,6 +228,7 @@ values and leave off the angle brackets.
 
 Settings, map and wiki
   /eu settings              Open the utility settings.
+  /eu cancel                Cancel the current map destination.
   /eu map                   Open the searchable world map.
   /eu wiki                  Open the wiki home page.
   /eu wiki <name>           Find an item, mob or boss. Tab completes names.
@@ -214,6 +250,7 @@ Settings, map and wiki
 Timer display
   /eu                       List countdowns and current HUD settings.
   /eu position <corner>     Set top-left, top-right, bottom-left or bottom-right.
+  /eu position move         Drag the timers anywhere on the screen.
   /eu warning <minutes>     Set a lead time from 0 to 300. Default is 30.
                             At 0, the HUD shows only open windows.
   /eu warning always        Show countdowns throughout the cycle.

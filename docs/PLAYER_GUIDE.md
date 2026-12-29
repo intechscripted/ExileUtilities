@@ -1,16 +1,16 @@
 # ExileUtilities player guide
 
-> Version 1.11.13 · Minecraft 26.4.1 · Fabric client mod for MineBounds Exiles
+> Version 1.12.0 · Minecraft 26.4.1 · Fabric client mod for MineBounds Exiles
 
-[Installation](#installation) · [Keybinds](#keybinds) · [Wiki and auction](#wiki-and-auction) · [Loot and timers](#loot-and-timers) · [Chat and players](#chat-and-players) · [Map and Charted](#map-and-charted) · [Commands](#command-reference)
+[Installation](#installation) · [Keybinds](#keybinds) · [Wiki and auction](#wiki-and-auction) · [Loot and timers](#loot-and-timers) · [Chat and players](#chat-and-players) · [Map and waypoints](#map-and-waypoints) · [Commands](#command-reference)
 
 ## Installation
 
 1. Install Minecraft **26.4.1**, Java **25+**, Fabric Loader **0.20.1+**, and Fabric API for this Minecraft version.
-2. Download `ExileUtilities-1.11.13.jar` from the [release assets](https://github.com/intechscripted/ExileUtilities/releases). Close Minecraft, remove older ExileUtilities JARs and place the new JAR in your instance's `mods` folder. The waypoint helper is bundled; remove a separately installed `exiles-shared-waypoints-1.0.0.jar`.
+2. Download `ExileUtilities-1.12.0.jar` from the [release assets](https://github.com/intechscripted/ExileUtilities/releases). Close Minecraft, remove older ExileUtilities JARs and place the new JAR in your instance's `mods` folder. The waypoint helper is bundled; remove a separately installed `exiles-shared-waypoints-1.0.0.jar`.
 3. Launch Fabric, join `play.minebounds.com`, and run `/eu settings`.
 
-The embedded wiki and map require 64-bit Windows and the [Microsoft Edge WebView2 Runtime (Evergreen x64)](https://developer.microsoft.com/microsoft-edge/webview2/consumer/). Version 1.11.11 bundles the SDK support libraries, so you do not need Visual Studio installed to use these features. Charted is optional, but if installed it must be version **0.4.2+26.4**.
+The embedded wiki and map require 64-bit Windows and the [Microsoft Edge WebView2 Runtime (Evergreen x64)](https://developer.microsoft.com/microsoft-edge/webview2/consumer/). Version 1.11.11 bundles the SDK support libraries, so you do not need Visual Studio installed to use these features. Map mods are optional. ExileUtilities supports **Xaero's Minimap 26.6.4** with or without **Xaero's World Map 1.47.5**, and **Charted 0.4.2+26.4**. If Charted is installed it must be that exact version.
 
 ## Keybinds
 
@@ -37,6 +37,8 @@ Rebind keys in `/eu settings` > **Key binds**, or Minecraft **Options > Controls
 **Item sources:** Hover a recognised item to read its **Dropped by** list. Each coloured mob name indicates that mob's drop tier for the item. In `/eu settings` > **Loot**, choose shown, held-key (toggled), or hidden. `/eu combat inspect <mob>` lists the mob's known drops in chat.
 
 **Mine events:** Lakeside Grotto and Oceanic Cavern have 30-minute openings every five hours. The HUD counts down to opening, then closing. By default it starts in the top-left under the booster area and shows closed events within 30 minutes of opening.
+
+**Move the timers:** Open `/eu settings` > **Timers** > **Move timers**, or type `/eu position move`, and drag them anywhere on the screen. Arrow keys nudge them, and **Reset** puts them back. The **Position** button cycles through the four corners instead. In a corner, they move clear of Xaero's minimap.
 
 **Custom timers:** Under `/eu settings` > **Timers**, use **Manage custom timers**, or run `/eu addtimer`. Set a delay, a repeating interval, a UK 24-hour clock time, or an opening duration. Timers use the clock and catch up after time offline.
 
@@ -69,21 +71,39 @@ Choose **Private note** or open **Player utilities > Player notebook**. Notes st
 
 ### Chat coordinates
 
-Right-click underlined coordinates to copy them, open Charted or save a temporary or permanent waypoint. Left-click also works with an empty chat input. X/Z-only locations can open on the map; when saving, enter a height (Y). Charted is required for opening the map or saving pins, not copying coordinates.
+Right-click underlined coordinates to copy them, open your map there or save a temporary or permanent waypoint. Left-click also works with an empty chat input. X/Z-only locations can open on the map; when saving, enter a height (Y). Saving pins needs Xaero's Minimap or Charted. Opening the map needs Xaero's World Map or Charted. Copying works on its own.
 
-Saved pins go into the **Exiles Chat** group. Existing permanent pins at the same position are detected. Under **Map & navigation**, configure pin colour and horizontal distance display.
+In Charted, saved pins go into the **Exiles · Chat** group. In Xaero's they go into your current waypoint set using the closest Xaero's colour, and a temporary pin disappears when you reach it. Existing permanent pins at the same position are detected. Under **Map & navigation**, configure pin colour and horizontal distance display.
 
-## Map and Charted
+## Map and waypoints
 
 If the map or wiki appears only when you tab out of fullscreen, open **/eu settings > Map & wiki** and set **Page display** to **Windowed**. Minecraft switches back to fullscreen when you close the page. **As game** keeps your usual display mode.
 
-The cyan **You** marker shows your own location on the embedded world map, including without Charted. The map centres near you when it opens. After panning away, select **Find me**. You can turn the marker off under **/eu settings > Map & wiki > Show my location**.
+The cyan **You** marker shows your own location on the embedded world map, with or without a map mod. The map centres near you when it opens. After panning away, select **Find me**. You can turn the marker off under **/eu settings > Map & wiki > Show my location**.
 
-Press **F7** to search the world map; choose a marker for its details. With Charted installed, **Copy & navigate in Charted** copies the coordinates and immediately sets the destination, replacing the previous map destination. Without Charted, the button explains the required version.
+Press **F7** to search the world map; choose a marker for its details. With Xaero's Minimap or Charted installed, **Copy & navigate** copies the coordinates and immediately sets the destination, replacing the previous map destination. If both are installed, it is set in both. Without either, the button explains what to install.
+
+**Direction arrow:** an arrow near the top of the screen, with the name and distance, leads you to your destination in Xaero's Minimap or Charted. It turns green when you face the right way. In Charted it follows whichever waypoint Charted is leading you to. Switch it on or off under **/eu settings > Map pins**, or use **/eu cancel** to stop navigating.
+
+### Xaero's Minimap
+
+ExileUtilities adds 336 locations to Xaero's Minimap in nine waypoint sets: Exiles Mines, Special Mines, Hostile Camps, Safe Camps, Bosses, NPCs & Shops, Flight Points, Portals and Spawn. There is nothing to import by hand; join Exiles and they appear.
+
+- Pins within 100 blocks show on the minimap and in the world. Xaero's World Map shows all of them.
+- Choose a set from Xaero's waypoint set menu, or turn on **Render All Waypoint Sets** to see every group at once.
+- Mines A to Z and their flight points show the mine's letter. Other pins show the initials of their name, coloured by group.
+- Your **Default** set is left alone. Pins that you edit or delete stay that way.
+- Use **/eu settings > Map pins** to remove or add a group's set, or **Auto-import pins** to remove them all. Adding a group again restores its original pins. Your own waypoints in these sets are kept.
+- A beacon beam marks destinations and temporary waypoints. The arrow follows the newest one. **/eu settings > Map pins > Beam** switches the beam off.
+- A destination is saved in your current waypoint set and is removed when you reach it. Set it from the main Exiles world, not the network lobby.
+
+> ExileUtilities disables other players on Xaero's Minimap and World Map **on every server**: the entity radar, tracked players and their switches. If a Xaero's version does not support the lock, the game stops at startup with a message.
+
+### Charted
 
 Optional Charted integration imports 336 locations into nine groups: mines, special mines, hostile camps, safe camps, bosses, NPCs & shops, flight points, portals and spawn. Select **Group** in Charted with an empty search. Groups start collapsed; imported pins appear within 100 blocks and show beams within 60 blocks.
 
-Personal waypoints carry across Exiles lobbies by default. The `Charted` settings tab controls imports, category visibility and **Cross-lobby book** (restart after changing it). Mapping pauses in the network lobby; the main-world map filters recognised blue lobby-island chunks and can restore complete main-world scans from history. Revisit unexplored areas to map them.
+Personal waypoints carry across Exiles lobbies by default. The **Map pins** settings tab controls imports, category visibility and **Cross-lobby book** (restart after changing it). Mapping pauses in the network lobby; the main-world map filters recognised blue lobby-island chunks and can restore complete main-world scans from history. Revisit unexplored areas to map them.
 
 > ExileUtilities disables Charted's other-player radar and locator **on every server** while both mods are loaded. It validates the exact compatible Charted version at startup.
 
@@ -96,6 +116,7 @@ Personal waypoints carry across Exiles lobbies by default. The `Charted` setting
 | Command | Action |
 | --- | --- |
 | `/eu settings` | Open utility settings |
+| `/eu cancel` | Cancel the current map destination |
 | `/eu map` | Open the searchable world map |
 | `/eu wiki` | Open wiki home |
 | `/eu wiki <name>` | Find an item, mob or boss; Tab completes names |
@@ -121,6 +142,7 @@ Ready-to-use examples:
 | --- | --- |
 | `/eu` | List countdowns and HUD settings |
 | `/eu position <corner>` | Set top-left, top-right, bottom-left or bottom-right |
+| `/eu position move` | Drag the timers anywhere on the screen |
 | `/eu warning <minutes>` | Set lead time from 0–300 minutes (default 30; 0 shows only open windows) |
 | `/eu warning always` | Show count-downs throughout the cycle |
 | `/eu addtimer <name> <time>` | Create a repeating delay or UK clock-time timer |

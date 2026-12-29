@@ -11,6 +11,7 @@ import static com.mojang.brigadier.arguments.IntegerArgumentType.*;
 public final class TimerCommands implements ClientModInitializer {
     public void onInitializeClient() {
         exiles.pins.ChartedSupport.verifyCompatibility();
+        exiles.pins.XaeroSupport.register();
         exiles.pages.PageScreen.register();
         ClientCommandRegistrationCallback.EVENT.register((dispatcher,context)->registerCommands(dispatcher));
     }
@@ -20,7 +21,7 @@ public final class TimerCommands implements ClientModInitializer {
             var cfg = Settings.active;
             for (var row : TimerList.entries(Instant.now().getEpochSecond(), -1))
                 c.getSource().sendFeedback(Component.literal(row.text()));
-            c.getSource().sendFeedback(Component.literal("Timer position: " + cfg.corner() + " | warning: "
+            c.getSource().sendFeedback(Component.literal("Timer position: " + cfg.position() + " | warning: "
                     + (cfg.warning() < 0 ? "always" : cfg.warning() + " min")
                     + ". Open /eu settings to configure ExileUtilities."));
             return 1;
@@ -45,10 +46,22 @@ public final class TimerCommands implements ClientModInitializer {
         root.then(literal("ah").then(argument("item",com.mojang.brigadier.arguments.StringArgumentType.greedyString())
                 .suggests((ctx,b)->exiles.pages.WikiItems.suggestItems(b))
                 .executes(c->exiles.pages.AuctionSearch.open(c.getSource().getClient(),c.getArgument("item",String.class))?1:0)));
+        root.then(literal("cancel").executes(c->{
+            String error=exiles.pins.MapSupport.cancel();
+            if(!error.isEmpty()){c.getSource().sendError(Component.literal(error));return 0;}
+            c.getSource().sendFeedback(Component.literal("Destination cancelled."));
+            return 1;
+        }));
         root.then(literal("settings").executes(c->{exiles.pages.PageScreen.openSettings();return 1;}));
         var position = literal("position");
         for (String corner : Settings.CORNERS)
             position.then(literal(corner).executes(c -> update(c.getSource(), Settings.active.withCorner(corner))));
+        // Chat closes after the command runs, so open the screen on the next tick.
+        position.then(literal("move").executes(c -> {
+            var mc = c.getSource().getClient();
+            mc.schedule(() -> mc.gui.setScreen(new MoveTimersScreen(null)));
+            return 1;
+        }));
         root.then(position);
         root.then(literal("warning")
                 .then(literal("always").executes(c -> update(c.getSource(), Settings.active.withWarning(-1))))
@@ -78,7 +91,7 @@ public final class TimerCommands implements ClientModInitializer {
     private static int update(FabricClientCommandSource source, Settings settings) {
         try { settings.save(); }
         catch (IOException e) { source.sendError(Component.literal("Could not save timer settings: " + e.getMessage())); return 0; }
-        source.sendFeedback(Component.literal("Mine timer saved: " + settings.corner() + ", "
+        source.sendFeedback(Component.literal("Mine timer saved: " + settings.position() + ", "
                 + (settings.warning() == -1 ? "always visible" : settings.warning() + " min warning")));
         return 1;
     }

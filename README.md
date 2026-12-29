@@ -10,7 +10,7 @@ ExileUtilities is an open-source, client-side Fabric mod for MineBounds Exiles. 
 
 ## Installation
 
-1. Download **ExileUtilities-1.11.13.jar** from [Releases](https://github.com/intechscripted/ExileUtilities/releases) under **Assets**. The SHA-256 checksum is attached alongside the download.
+1. Download **ExileUtilities-1.12.0.jar** from [Releases](https://github.com/intechscripted/ExileUtilities/releases) under **Assets**. The SHA-256 checksum is attached alongside the download.
 2. Install Minecraft **26.4.1**, Java **25+**, Fabric Loader **0.20.1+** and Fabric API for Minecraft 26.4.1.
 3. Close Minecraft, remove the previous ExileUtilities JAR (and any separate Exiles shared-waypoints helper) from your instance's `mods` folder, and place the new JAR there.
 4. Launch Fabric, join `play.minebounds.com` and type `/eu settings`.
@@ -61,23 +61,25 @@ Right-click a player head or display name in chat, even while composing a messag
 
 ### Clickable chat coordinates
 
-Right-click detected coordinates to copy them, open the location in Charted, or create temporary and permanent waypoints. Left-click also works when the chat input is empty. Copying does not require Charted; creating pins and opening the map do.
+Right-click detected coordinates to copy them, open the location on your map, or create temporary and permanent waypoints. Left-click also works when the chat input is empty. Copying works on its own. Creating pins needs Xaero's Minimap or Charted, and opening the map needs Xaero's World Map or Charted.
 
 ![Coordinate context menu with unrelated chat background removed.](docs/previews/chat-coordinate-menu.png)
 
 ### World map and navigation
 
-A live cyan **You** marker shows your own location on the Exiles overworld map, including without Charted. The map centres near you on opening. Select **Find me** to recenter after panning, or toggle **Show my location** in **Map & wiki** settings.
+A live cyan **You** marker shows your own location on the Exiles overworld map, with or without a map mod. The map centres near you on opening. Select **Find me** to recenter after panning, or toggle **Show my location** in **Map & wiki** settings.
 
 **Fullscreen troubleshooting:** If the map or wiki appears only when you tab out, open **/eu settings > Map & wiki** and set **Page display** to **Windowed**. Minecraft switches back to fullscreen when you close the page. **As game** keeps your usual display mode.
 
-Press **F7** to search the live world map and choose a marker for more information. With Charted installed, **Copy & navigate in Charted** sets the destination in one click.
+Press **F7** to search the live world map and choose a marker for more information. With Xaero's Minimap or Charted installed, **Copy & navigate** sets the destination in one click, and an on-screen arrow leads you there.
 
 ![Open a map marker, choose Copy & navigate in Charted and follow the waypoint beam.](docs/previews/world-map.gif)
 
+**Optional Xaero's Minimap integration:** adds the 336 Exiles locations to **Xaero's Minimap 26.6.4** in nine waypoint sets, such as **Exiles Mines** and **Exiles Bosses**. Pins within 100 blocks show on the minimap and in the world; **Xaero's World Map 1.47.5** shows them all. Pick a set in Xaero's, or render all sets to see everything. Switch groups on or off in **/eu settings > Map pins**.
+
 **Optional Charted integration:** use exactly **Charted 0.4.2+26.4**. It supports importing 336 locations into nine groups, shared waypoints across Exiles lobbies and filtering recognised lobby terrain from the main-world map. Other Charted versions prevent startup. The waypoint helper is included in the JAR.
 
-> With Charted and ExileUtilities loaded together, other-player markers and the player locator are disabled **on every server**.
+> With ExileUtilities loaded, other-player markers are disabled in Charted and Xaero's mods **on every server**, along with Charted's player locator. Xaero's versions that the lock does not support stop the game at startup.
 
 ### Event and custom timers
 
@@ -93,7 +95,7 @@ Track the Lakeside Grotto and Oceanic Cavern openings and closing times directly
 
 ### Settings
 
-Everything is accessible from **/eu settings**. Change keyboard shortcuts, source tooltip mode, timer layout, map/wiki shortcuts, optional Charted imports, chat rules, filters, alerts and player utilities.
+Everything is accessible from **/eu settings**. Change keyboard shortcuts, source tooltip mode, timer layout, map/wiki shortcuts, optional Xaero's and Charted pins, chat rules, filters, alerts and player utilities.
 
 ![The settings screen switches between Timers, Loot, Map & wiki and Charted.](docs/previews/settings.gif)
 

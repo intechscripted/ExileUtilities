@@ -110,7 +110,7 @@ public final class PageScreen extends Screen {
             }
             long hwnd=SDLProperties.SDL_GetPointerProperty(SDLVideo.SDL_GetWindowProperties(Minecraft.getInstance().getWindow().handle()), SDLVideo.SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0L);
             host=new ProcessBuilder(hostDirectory.resolve("PageHost.exe").toString(),Long.toString(hwnd),page,path.toAbsolutePath().toString(),
-                    Boolean.toString(exiles.pins.ChartedSupport.available()))
+                    exiles.pins.MapSupport.installed())
                     .directory(hostDirectory.toFile()).start();
             Process running=host;
             positionWriter = Thread.ofVirtual().start(() -> {
@@ -146,8 +146,8 @@ public final class PageScreen extends Screen {
                         mc.execute(()->{
                             if((mc.gui.screen()!=this && !ItemWiki.owns(this)) || mc.player==null || mc.getConnection()!=connection)return;
                             String result;
-                            try{result=exiles.pins.ChartedSupport.select(payload);}
-                            catch(RuntimeException e){result="Could not set that Charted waypoint.";}
+                            try{result=exiles.pins.MapSupport.select(payload);}
+                            catch(RuntimeException e){result="Could not set that waypoint.";}
                             mc.player.sendSystemMessage(Component.literal(result));
                         });
                     }

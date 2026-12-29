@@ -10,7 +10,7 @@ internal static class Program {
     [STAThread] static int Main(string[] args) {
         try {
             if (args.Length != 4) return 2;
-            return Host.Run(new IntPtr(long.Parse(args[0])),args[1],args[2],bool.Parse(args[3]));
+            return Host.Run(new IntPtr(long.Parse(args[0])),args[1],args[2],args[3]);
         } catch(Exception e) { Console.Error.WriteLine(e.GetBaseException().Message);return 2; }
     }
 }
@@ -23,7 +23,8 @@ internal sealed class Host : Control {
     const string Root="https://minebounds.com/";
     readonly IntPtr parent;
     readonly string initial, profile;
-    readonly bool chartedAvailable;
+    readonly string mapMods;
+    bool CanPin {get {return mapMods!="none";}}
     readonly Timer resize=new Timer();
     CoreWebView2Controller controller;
     CoreWebView2 web;
@@ -53,8 +54,8 @@ internal sealed class Host : Control {
     }
     bool closing;
 
-    Host(IntPtr owner,string page,string data,bool charted) {
-        chartedAvailable=charted;
+    Host(IntPtr owner,string page,string data,string mods) {
+        mapMods=mods;
         parent=owner; initial=page; profile=data;
         BackColor=Color.FromArgb(19,28,34);
     }
@@ -112,7 +113,7 @@ internal sealed class Host : Control {
             web.LaunchingExternalUriScheme+=(o,p)=>p.Cancel=true;
             web.FrameNavigationStarting+=(o,n)=>{if(!Allowed(n.Uri))n.Cancel=true;};
             using(var reader=new StreamReader(typeof(Host).Assembly.GetManifestResourceStream("Panel.js")))
-                await web.AddScriptToExecuteOnDocumentCreatedAsync(reader.ReadToEnd().Replace("/*EU_CHARTED*/false",chartedAvailable?"true":"false"));
+                await web.AddScriptToExecuteOnDocumentCreatedAsync(reader.ReadToEnd().Replace("/*EU_MAP_MODS*/'none'","'"+mapMods+"'"));
             web.WebMessageReceived+=(o,msg)=>{
                 if(closing || !Allowed(msg.Source) || !Allowed(web.Source) || msg.Source!=web.Source)return;
                 var wire=msg.WebMessageAsJson;
@@ -137,7 +138,7 @@ internal sealed class Host : Control {
                 const string waypoint=Root+"__exileutilities_waypoint#";
                 if(n.Uri.StartsWith(waypoint,StringComparison.Ordinal)){
                     var frame=n.OriginalSourceFrameInfo;
-                    if(chartedAvailable && MapPage(web.Source) && frame!=null &&
+                    if(CanPin && MapPage(web.Source) && frame!=null &&
                        frame.FrameId==web.FrameId && frame.Source==web.Source && n.Uri.Length<=2048){
                         SendDestination(Uri.UnescapeDataString(n.Uri.Substring(waypoint.Length)));
                     }
@@ -221,8 +222,8 @@ internal sealed class Host : Control {
                         await web.CallDevToolsProtocolMethodAsync("Runtime.evaluate",
                             @"{""expression"":""document.querySelector('[data-eu-pin]').click()"",""userGesture"":true}");
                         await System.Threading.Tasks.Task.Delay(200);
-                        if(!chartedAvailable && await web.ExecuteScriptAsync("document.querySelector('[data-eu-charted-required]')?.textContent.includes('Charted 0.4.2+26.4 is required')")!="true")
-                            throw new Exception("Missing Charted requirement");
+                        if(!CanPin && await web.ExecuteScriptAsync("document.querySelector('[data-eu-map-required]')?.textContent.includes('Install Charted 0.4.2+26.4 or Xaero')")!="true")
+                            throw new Exception("Missing map mod requirement");
                     }
                     await web.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))");
                 } catch(Exception ex){error=ex.Message;Finish();}
@@ -239,13 +240,14 @@ internal sealed class Host : Control {
         if (!closing && web!=null && Allowed(web.Source))
             web.PostWebMessageAsString(web.CanGoBack ? "back:yes" : "back:no");
     }
-    internal static int Run(IntPtr parent,string page,string data,bool charted){
+    internal static int Run(IntPtr parent,string page,string data,string mods){
+        if(mods!="none" && mods!="charted" && mods!="xaero" && mods!="both")return 2;
         bool itemPage=System.Text.RegularExpressions.Regex.IsMatch(page,@"\Awiki/items(?:/[a-zA-Z0-9_-]+|#eu-item=[a-zA-Z0-9%+._*~-]*&model=[a-zA-Z0-9%+._*~-]*)\z");
         bool mobPage=System.Text.RegularExpressions.Regex.IsMatch(page,@"\Awiki/(?:mobs/[a-z0-9_-]+|giant-sludge|basilisk|gemstone-scorpion|infested-one|devourer)\z");
         if(!IsWindow(parent) || page.Length>4096 || (!itemPage && !mobPage && page!="worldmap" && page!="wiki" && page!="wiki/events"))return 2;
         SetProcessDpiAwarenessContext(new IntPtr(-4));
         Application.EnableVisualStyles();WindowsFormsSynchronizationContext.AutoInstall=true;
-        using(var host=new Host(parent,page,data,charted)){
+        using(var host=new Host(parent,page,data,mods)){
             var handle=host.Handle; host.Visible=true;host.Fit();host.resize.Interval=100;
             host.resize.Tick+=(o,e)=>{host.Fit();host.SendLocation(false);};host.resize.Start();
             Application.Idle+=host.Start;Application.Run();

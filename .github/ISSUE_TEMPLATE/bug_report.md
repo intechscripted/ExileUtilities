@@ -10,7 +10,7 @@ assignees: ""
 - ExileUtilities:
 - Minecraft:
 - Fabric Loader / Fabric API:
-- Charted (if installed):
+- Charted or Xaero's Minimap / World Map (if installed):
 
 **What happened?**
 

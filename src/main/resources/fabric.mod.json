@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "exiles_utilities",
-  "version": "1.11.13",
+  "version": "1.12.0",
   "name": "ExileUtilities",
   "environment": "client",
   "entrypoints": {
@@ -11,7 +11,8 @@
   },
   "mixins": [
     "exiles-timers.mixins.json",
-    "exiles-charted.mixins.json"
+    "exiles-charted.mixins.json",
+    "exiles-xaero.mixins.json"
   ],
   "jars": [
     {
@@ -29,6 +30,8 @@
     "fabric-lifecycle-events-v1": "*"
   },
   "suggests": {
-    "charted": "=0.4.2+26.4"
+    "charted": "=0.4.2+26.4",
+    "xaerominimap": ">=26.6.4",
+    "xaeroworldmap": ">=1.47.5"
   }
 }

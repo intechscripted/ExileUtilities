@@ -2,8 +2,9 @@ package exiles.timers;
 
 import exiles.combat.CombatHud;
 import exiles.combat.TipVisibility;
-import exiles.pins.MapPins;
 import exiles.pins.ChartedSupport;
+import exiles.pins.MapSupport;
+import exiles.pins.XaeroSupport;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
@@ -17,7 +18,7 @@ import static exiles.timers.Settings.Feature.*;
 
 public final class UtilitySettingsScreen extends Screen {
     private enum Tab {
-        TIMERS("Timers"), LOOT("Loot"), PAGES("Map & wiki"), PINS("Charted");
+        TIMERS("Timers"), LOOT("Loot"), PAGES("Map & wiki"), PINS("Map pins");
         final String label;
         Tab(String label){this.label=label;}
     }
@@ -63,10 +64,11 @@ public final class UtilitySettingsScreen extends Screen {
         }).bounds(bx,by,bw,20).build());
     }
     private void refresh(String msg){message=msg;error=false;rebuildWidgets();}
-    private void feature(int bx,int row,String label,Settings.Feature feature){
-        button(bx,y+row,half,label+" · "+(Settings.active.enabled(feature)?"On":"Off"),()->{
+    private void feature(int bx,int row,String label,Settings.Feature feature){feature(bx,row,half,label,feature);}
+    private void feature(int bx,int row,int size,String label,Settings.Feature feature){
+        button(bx,y+row,size,label+" · "+(Settings.active.enabled(feature)?"On":"Off"),()->{
             Settings.active.toggle(feature).save();
-            if(feature==PIN_IMPORT)MapPins.reloadImport();
+            if(feature==PIN_IMPORT)MapSupport.reloadImport();
             refresh(feature==SHARED_BOOK?"Waypoint storage changes after restarting Minecraft.":"");
         });
     }
@@ -76,7 +78,7 @@ public final class UtilitySettingsScreen extends Screen {
     }
     private void timers(){
         feature(x,59,"Timer HUD",HUD);
-        button(right(),y+59,half,"Corner · "+Settings.active.corner(),()->{
+        button(right(),y+59,half,"Position · "+Settings.active.position(),()->{
             var corners=Settings.CORNERS;
             Settings.active.withCorner(corners.get((corners.indexOf(Settings.active.corner())+1)%corners.size())).save();refresh("");
         });
@@ -86,7 +88,8 @@ public final class UtilitySettingsScreen extends Screen {
             String s=warn.getValue().strip();int value=s.equalsIgnoreCase("always")?-1:number(s,0,300);
             Settings.active.withWarning(value).save();refresh("Warning saved.");
         });
-        button(x,y+150,w,"Manage custom timers…",()->{custom=true;refresh("");});
+        button(x,y+150,half,"Move timers…",()->minecraft.gui.setScreen(new MoveTimersScreen(this)));
+        button(right(),y+150,half,"Manage custom timers…",()->{custom=true;refresh("");});
     }
     private static int number(String value,int min,int max){
         try{int n=Integer.parseInt(value.strip());if(n>=min && n<=max)return n;}catch(NumberFormatException ignored){}
@@ -117,8 +120,8 @@ public final class UtilitySettingsScreen extends Screen {
     private void pages(){
         feature(x,59,"Map shortcut",MAP_KEY);feature(right(),59,"Wiki shortcut",WIKI_KEY);
         feature(x,84,"Item lookup key",ITEM_KEY);
-        if(ChartedSupport.available())feature(right(),84,"Map navigation",NAVIGATE);
-        else button(right(),y+84,half,"Requires Charted",()->{}).active=false;
+        if(MapSupport.available())feature(right(),84,"Map navigation",NAVIGATE);
+        else button(right(),y+84,half,"Requires a map mod",()->{}).active=false;
         feature(x,106,"Show my location",MAP_LOCATION);
         String display = Settings.active.enabled(KEEP_PAGE_FULLSCREEN) ? "As game" : "Windowed";
         button(right(),y+106,half,"Page display: "+display,()->{
@@ -132,16 +135,21 @@ public final class UtilitySettingsScreen extends Screen {
         feature(right(),156,"Auction lookup key",AH_KEY);
     }
     private void pins(){
-        if(!ChartedSupport.available())return;
+        if(!MapSupport.available())return;
         feature(x,47,"Auto-import pins",PIN_IMPORT);
-        feature(right(),47,"Cross-lobby book",SHARED_BOOK);
-        List<String> names=MapPins.categories();
+        if(ChartedSupport.available())feature(right(),47,"Cross-lobby book",SHARED_BOOK);
+        List<String> names=MapSupport.categories();
         for(int i=0;i<names.size();i++){
-            String name=names.get(i);Boolean visible=MapPins.categoryVisible(name);
+            String name=names.get(i);Boolean visible=MapSupport.categoryVisible(name);
             var b=button(i%2==0?x:right(),y+71+21*(i/2),half,name+" · "+(visible==null?"…":visible?"On":"Off"),
-                    ()->{MapPins.toggleCategory(name);refresh("");});
+                    ()->{MapSupport.toggleCategory(name);refresh("");});
             b.active=visible!=null;
         }
+        // Charted has its own beam switch.
+        boolean beam=XaeroSupport.available();
+        int size=beam?(half-2)/2:half;
+        feature(right(),155,size,beam?"Arrow":"Direction arrow",GUIDE_ARROW);
+        if(beam)feature(right()+half-size,155,size,"Beam",GUIDE_BEAM);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g){
         g.fill(x-6,y-3,x+w+6,y+222,0xF219242A);
@@ -152,9 +160,12 @@ public final class UtilitySettingsScreen extends Screen {
             hint(g,46,"Name and timing");hint(g,82,"Examples: 45m  /  18:00  /  20m 5h 30m");hint(g,132,"Saved timers · click the name to cycle");
         }
         if(tab==Tab.LOOT)hint(g,84,"Shown / hold key (toggled) / hidden");
-        if(tab==Tab.PINS && !ChartedSupport.available()){
-            hint(g,60,"Install Charted 0.4.2+26.4 to use waypoints.");
+        if(tab==Tab.PINS && !MapSupport.available()){
+            hint(g,60,"Install Xaero's Minimap or Charted 0.4.2+26.4");
+            hint(g,72,"to use waypoints.");
         }
+        if(tab==Tab.PINS && XaeroSupport.available() && !ChartedSupport.available())
+            g.text(font,font.plainSubstrByWidth("Each group is a set in Xaero's",half),right(),y+53,0xFFB4C6C7,false);
         if(!message.isEmpty())g.text(font,font.plainSubstrByWidth(message,w),x,y+183,error?0xFFFF9990:0xFFA1DFC6,false);
         super.extractRenderState(g);
     }

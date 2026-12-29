@@ -41,6 +41,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--install", required=True, type=Path, help="Folder containing versions and libraries")
     parser.add_argument("--mods", required=True, type=Path, help="Folder with the Fabric API and Charted JARs")
+    parser.add_argument("--xaero", type=Path, help="Folder with the Xaero's Minimap and World Map JARs (defaults to --mods)")
     parser.add_argument("--webview", required=True, type=Path, help="Microsoft.Web.WebView2.Core.dll")
     parser.add_argument("--webview-loader", type=Path, help="x64 WebView2Loader.dll (defaults to the SDK DLL folder)")
     args = parser.parse_args()
@@ -59,10 +60,13 @@ def main():
     client = require_file(install / "versions/26.4.1/26.4.1.jar")
     charted = require_file(mods / "charted-fabric-0.4.2-26.4.jar")
     fabric = require_file(mods / "fabric-api-0.170.0-26.4.1.jar")
+    xaero = args.xaero.resolve() if args.xaero else mods
+    minimap = require_file(xaero / "xaerominimap-fabric-26.4-26.6.4.jar")
+    world_map = require_file(xaero / "xaeroworldmap-fabric-26.4-1.47.5.jar")
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp)
-        dependencies = [client, charted, *libraries]
-        for module in (fabric, charted):
+        dependencies = [client, charted, minimap, world_map, *libraries]
+        for module in (fabric, charted, minimap):
             with ZipFile(module) as archive:
                 for name in archive.namelist():
                     if name.startswith("META-INF/jars/") and name.endswith(".jar"):

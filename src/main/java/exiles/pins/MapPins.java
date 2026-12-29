@@ -2,30 +2,18 @@ package exiles.pins;
 import com.charted.client.map.MapManager;
 import com.charted.client.waypoint.Waypoints;
 import com.charted.waypoint.*;
-import com.google.gson.Gson;
-import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import net.minecraft.client.Minecraft;
 
 public final class MapPins {
-    record Location(String id,String name,String layer,int x,int y,int z) {}
-    private static final Map<String,String> GROUPS=Map.of("mines","Mines","special","Special Mines","hostile","Hostile Camps",
-            "safe","Safe Camps","boss","Bosses","npc","NPCs & Shops","flight","Flight Points","portal","Portals","spawn","Spawn");
     private static final Map<String,Integer> COLORS=Map.of("mines",0x75BA75,"special",0xAE8AE5,"hostile",0xDA6D55,
             "safe",0x67BAC4,"boss",0xBA74CB,"npc",0xE2B968,"flight",0x85B9ED,"portal",0x947AD6,"spawn",0xF2D889);
-    static final List<Location> PLACES=load();
     private static WaypointBook last;
     private static boolean groupViewInitialized;
     private static final String DIM="minecraft:overworld";
     private static final String PREFIX="exileutilities:map/";
     private static final String TARGET="exileutilities:destination";
-
-    private static List<Location> load(){
-        try(var in=new InputStreamReader(Objects.requireNonNull(MapPins.class.getResourceAsStream("/exiles-locations.json")), StandardCharsets.UTF_8)){
-            return List.of(new Gson().fromJson(in, Location[].class));
-        } catch(IOException e){throw new UncheckedIOException(e);}
-    }
 
     private static WaypointBook current(){
         var mc=Minecraft.getInstance();
@@ -43,34 +31,52 @@ public final class MapPins {
             initializeGroupView(Waypoints.FOLDED);
         }
         last=book;
+        DestinationGuide.showCharted(guided(book));
+    }
+    private static DestinationGuide.Target guided(WaypointBook book){
+        var level=Minecraft.getInstance().level;
+        if(book==null || level==null || exiles.pages.MineBoundsWorld.lobby(level))return null;
+        var w=Waypoints.leading();
+        if(w==null || !level.dimension().identifier().toString().equals(w.dimension))return null;
+        return new DestinationGuide.Target(w.name,w.x,w.z,0xFF000000|w.color);
+    }
+    /** Returns an empty string on success. */
+    static String cancel(){
+        var book=current();
+        if(book==null)return "Join Exiles and wait for Charted to load.";
+        var w=Waypoints.leading();
+        if(w==null)return "There is no destination to cancel.";
+        Waypoints.stopLeading();
+        // Only remove temporary waypoints that ExileUtilities made.
+        if(w.kind==Waypoint.Kind.TEMPORARY && w.origin!=null && w.origin.startsWith("exileutilities:")){book.forget(w.id);Waypoints.changed();}
+        return "";
     }
     public static void reloadImport(){last=null;}
-    public static List<String> categories(){return GROUPS.values().stream().sorted().toList();}
     public static Boolean categoryVisible(String name){
         var book=current();return book==null?null:book.groupShown(groupName(name));
     }
-    public static void toggleCategory(String name){
+    static void showCategory(String name,boolean visible){
         var book=current();
         if(book==null)throw new IllegalStateException("Wait for Charted to load.");
         String group=groupName(name);
-        book.showGroup(group,!book.groupShown(group));Waypoints.changed();
+        book.showGroup(group,visible);Waypoints.changed();
     }
     static void initializeGroupView(Set<String> folded){
         if(groupViewInitialized)return;
         // Both Charted lists share this set. Seed it once so a lobby hop respects expanded groups.
-        for(String category:GROUPS.values())folded.add(groupName(category));
+        for(String category:Places.GROUPS.values())folded.add(groupName(category));
         groupViewInitialized=true;
     }
     private static String groupName(String category){return "Exiles · "+category;}
     static int importInto(WaypointBook book){
         int added=0;
-        for(var loc:PLACES){
+        for(var loc:Places.ALL){
             String origin=PREFIX+loc.id();
             if(book.hasOrigin(origin))continue;
             var w=new Waypoint(loc.name(),loc.x(),loc.y(),loc.z(),DIM,COLORS.get(loc.layer()),Waypoint.Kind.MANUAL,System.currentTimeMillis()/1000);
             w.origin=origin;
             w.id=UUID.nameUUIDFromBytes(origin.getBytes(StandardCharsets.UTF_8)).toString();
-            w.group=groupName(GROUPS.get(loc.layer()));
+            w.group=groupName(Places.GROUPS.get(loc.layer()));
             style(w);book.add(w);added++;
         }
         return added;
@@ -82,34 +88,28 @@ public final class MapPins {
         var w=new Waypoint(name,x,y,z,DIM,0xFFD36B,Waypoint.Kind.TEMPORARY,System.currentTimeMillis()/1000);
         w.origin=TARGET;w.group="Exiles · Navigation";style(w);return book.add(w);
     }
-    public static String chat(String name,int x,int y,int z,int color,boolean permanent,boolean open){
+    static String open(int x,int z){
+        if(current()==null)return "Wait for the Exiles waypoint book to load.";
+        com.charted.client.map.WorldMapScreen.openAt(Minecraft.getInstance().level.dimension().identifier().toString(),x,z);return "";
+    }
+    /** Returns an empty string on success. */
+    static String chat(String name,int x,int y,int z,int color,boolean permanent){
         var book=current();
         if(book==null)return "Wait for the Exiles waypoint book to load.";
         var mc=Minecraft.getInstance();String dim=mc.level.dimension().identifier().toString();
-        if(open){com.charted.client.map.WorldMapScreen.openAt(dim,x,z);return "";}
-        if(!exiles.timers.Settings.active.enabled(exiles.timers.Settings.Feature.NAVIGATE))return "Enable map navigation in settings.";
-        if(name.isBlank()||name.length()>80||name.codePoints().anyMatch(Character::isISOControl))return "Enter a short waypoint name.";
         String origin="exileutilities:chat/"+(permanent?dim+"/"+x+"/"+y+"/"+z:"temporary");
         var old=book.byOrigin(origin);
         if(old!=null&&permanent)return "This coordinate already has a chat waypoint.";
         if(old!=null)book.forget(old.id);
         var w=new Waypoint(name,x,y,z,dim,color&0xffffff,permanent?Waypoint.Kind.MANUAL:Waypoint.Kind.TEMPORARY,System.currentTimeMillis()/1000);
         w.origin=origin;w.group=groupName("Chat");style(w);book.add(w);Waypoints.changed();
-        if(!permanent)Waypoints.lead(w);return "Saved "+name;
+        if(!permanent)Waypoints.lead(w);return "";
     }
-    public static String select(String payload){
-        if(!exiles.timers.Settings.active.enabled(exiles.timers.Settings.Feature.NAVIGATE))return "Enable map navigation in /eu settings.";
+    /** Returns an empty string on success. */
+    static String select(MapSupport.Destination target){
         var book=current();
         if(book==null)return "Join Exiles and wait for Charted to load.";
-        if(payload.length()>200)throw new IllegalArgumentException("Invalid map destination");
-        var parts=payload.split("\t",-1);
-        if(parts.length!=4)throw new IllegalArgumentException("Invalid map destination");
-        String name=parts[3];
-        int x=Integer.parseInt(parts[0]), y=Integer.parseInt(parts[1]), z=Integer.parseInt(parts[2]);
-        if(name.isBlank()||name.length()>120||name.codePoints().anyMatch(c->Character.isISOControl(c)||Character.getType(c)==Character.FORMAT||c==0x2028||c==0x2029)||Math.abs((long)x)>30000000||Math.abs((long)z)>30000000||Math.abs((long)y)>4096)
-            throw new IllegalArgumentException("Invalid map coordinates");
-        var w=destination(book,name,x,y,z);Waypoints.changed();Waypoints.lead(w);
-        Minecraft.getInstance().keyboardHandler.setClipboard(x+" "+y+" "+z);
-        return "Copied coordinates and set destination: "+name;
+        var w=destination(book,target.name(),target.x(),target.y(),target.z());Waypoints.changed();Waypoints.lead(w);
+        return "";
     }
 }

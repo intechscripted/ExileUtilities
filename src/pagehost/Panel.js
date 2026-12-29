@@ -128,6 +128,8 @@
       hide(group);
     }
   }
+  // The page host fills in which supported map mods are installed: none, charted, xaero or both.
+  const mapMods = /*EU_MAP_MODS*/'none';
   function pinButtons() {
     if (!/^\/worldmap\/?$/.test(location.pathname)) return;
     for (const card of document.querySelectorAll('.wm-card')) {
@@ -135,16 +137,16 @@
       const coords = findCoords();
       if (!coords || card.querySelector('[data-eu-pin]')) continue;
       const button=document.createElement('button');button.type='button';button.dataset.euPin='';
-      button.textContent='Copy & navigate in Charted';
+      button.textContent='Copy & navigate'+({charted:' in Charted',xaero:" in Xaero's"}[mapMods]||'');
       button.style.cssText='display:block;width:100%;margin:8px 0;padding:7px 10px;background:#103740;color:#85eee5;border:1px solid #286367;border-radius:6px;cursor:pointer;font:inherit';
       button.onclick=()=>{
         if (!navigator.userActivation.isActive) return;
-        if (!(/*EU_CHARTED*/false)) {
-          if (!card.querySelector('[data-eu-charted-required]')) {
+        if (mapMods==='none') {
+          if (!card.querySelector('[data-eu-map-required]')) {
             const notice=document.createElement('div');
-            notice.dataset.euChartedRequired='';
+            notice.dataset.euMapRequired='';
             notice.setAttribute('role','status');
-            notice.textContent='Charted 0.4.2+26.4 is required to set a waypoint.';
+            notice.textContent="Install Charted 0.4.2+26.4 or Xaero's Minimap to set a waypoint.";
             button.after(notice);
           }
           return;

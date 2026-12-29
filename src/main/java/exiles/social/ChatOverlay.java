@@ -8,7 +8,7 @@ import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.input.*;
 import net.minecraft.network.chat.ClickEvent;
-import exiles.pins.ChartedSupport;
+import exiles.pins.MapSupport;
 import exiles.timers.mixin.SocialChatScreenHook;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
@@ -164,19 +164,19 @@ public final class ChatOverlay {
         menuTitle=p.text();
         if(SocialChat.c().distance&&mc.player!=null)menuTitle+=" · "+Math.round(Math.hypot(mc.player.getX()-p.x(),mc.player.getZ()-p.z()))+" m";
         action("Copy coordinates",()->mc.keyboardHandler.setClipboard(p.text()));
-        action("Open map here",()->report(ChartedSupport.chat("",p.x(),0,p.z(),0,false,true)));
+        action("Open map here",()->report(MapSupport.open(p.x(),p.z())));
         action("Temporary waypoint…",()->pin(s,p,false));action("Permanent waypoint…",()->pin(s,p,true));
     }
     static void report(String s){if(!s.isEmpty())SocialChat.status(s);}
     private void pin(ChatScreen s,ChatFacts.Point p,boolean permanent){
-        if(!ChartedSupport.available()){report(ChartedSupport.REQUIRED);return;}
+        if(!MapSupport.available()){report(MapSupport.REQUIRED);return;}
         String[] input={"Chat "+p.x()+", "+p.z(),p.y()==null?"":p.y().toString()};
         mc.gui.setScreen(new SocialScreen(s,permanent?"Permanent waypoint":"Temporary waypoint",v->{
             v.field("Name",()->input[0],n->input[0]=n);v.field("Height (Y)",()->input[1],n->input[1]=n);
             v.info("X "+p.x()+"    Z "+p.z());
             v.action("Save waypoint",()->{try{int y=Integer.parseInt(input[1].strip());
                 if(y< -64||y>319)throw new NumberFormatException();
-                String result=ChartedSupport.chat(input[0].strip(),p.x(),y,p.z(),SocialConfig.color(SocialChat.c().pinColor),permanent,false);
+                String result=MapSupport.chat(input[0].strip(),p.x(),y,p.z(),SocialConfig.color(SocialChat.c().pinColor),permanent);
                 if(result.startsWith("Saved ")){v.onClose();report(result);}else v.error(result);
             }catch(NumberFormatException e){v.error("Enter a height from -64 to 319.");}});
         }));
