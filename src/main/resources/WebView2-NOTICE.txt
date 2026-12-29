@@ -1,3 +1,0 @@
-ExileUtilities includes Microsoft.Web.WebView2.Core.dll and the x64 WebView2Loader.dll from Microsoft Edge WebView2 SDK 1.0.2903.40. Copyright Microsoft Corporation. These Microsoft components use the WebView2 SDK licence.
-Package and licence: https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.2903.40
-Distribution documentation: https://learn.microsoft.com/microsoft-edge/webview2/concepts/distribution
