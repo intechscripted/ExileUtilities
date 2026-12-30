@@ -12,6 +12,7 @@ public final class TimerCommands implements ClientModInitializer {
     public void onInitializeClient() {
         exiles.pins.ChartedSupport.verifyCompatibility();
         exiles.pins.XaeroSupport.register();
+        exiles.paths.PathGuide.register();
         exiles.pages.PageScreen.register();
         ClientCommandRegistrationCallback.EVENT.register((dispatcher,context)->registerCommands(dispatcher));
     }

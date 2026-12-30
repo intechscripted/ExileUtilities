@@ -16,7 +16,9 @@ import net.minecraft.util.Mth;
 /** An on-screen arrow for destinations in either map mod, and a beacon beam for Xaero's, which has none. */
 public final class DestinationGuide {
     /** The colour is opaque ARGB. */
-    record Target(String name, int x, int y, int z, int color) {}
+    public record Target(String name, int x, int y, int z, int color) {
+        public boolean samePlace(Target other) { return other != null && x == other.x && y == other.y && z == other.z; }
+    }
     private static final int ARRIVED = 4, SIZE = 26, AHEAD = 0xFF90F1AF, PANEL = 0x8010151A;
     /** Shades of grey, tinted when drawn. */
     private static final Identifier ARROW = Identifier.fromNamespaceAndPath("exiles_utilities", "textures/gui/guide_arrow.png");
@@ -30,6 +32,8 @@ public final class DestinationGuide {
     static void register() { LevelRenderEvents.COLLECT_SUBMITS.register(DestinationGuide::beams); }
     static void show(List<Target> next) { targets = next; }
     static void showCharted(Target next) { charted = next; }
+    /** The destination that the arrow and the path lead to, or null. */
+    public static Target current() { return charted != null ? charted : targets.isEmpty() ? null : targets.getFirst(); }
     static void arrived(String name) {
         var player = Minecraft.getInstance().player;
         if (player != null) player.sendOverlayMessage(Component.literal("Arrived at " + name));
@@ -64,7 +68,7 @@ public final class DestinationGuide {
     }
 
     public static void hud(GuiGraphicsExtractor g) {
-        var target = charted != null ? charted : targets.isEmpty() ? null : targets.getFirst();
+        var target = current();
         var mc = Minecraft.getInstance();
         if (target == null || !active(mc, Settings.Feature.GUIDE_ARROW)) return;
         var camera = mc.gameRenderer.mainCamera();

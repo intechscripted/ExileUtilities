@@ -260,10 +260,13 @@ public final class UtilitySettingsScreen extends Screen {
         cell(0, 2, "Set waypoints", Settings.active.enabled(NAVIGATE), () -> toggle(NAVIGATE, "")).setTooltip(tip("Lets the map, chat and item list set a destination"));
         cell(1, 2, "Import pins", Settings.active.enabled(PIN_IMPORT), () -> { toggle(PIN_IMPORT, ""); MapSupport.reloadImport(); }).setTooltip(tip("Adds the official map's places to your map mod"));
         cell(2, 2, "Direction arrow", Settings.active.enabled(GUIDE_ARROW), () -> toggle(GUIDE_ARROW, ""));
+        cell(3, 2, "Path on ground", Settings.active.enabled(PATH_GROUND), () -> toggle(PATH_GROUND, "")).setTooltip(tip("Draws a walkable way to your destination on the ground"));
+        cell(4, 2, "Path on maps", Settings.active.enabled(PATH_MAP), () -> toggle(PATH_MAP, "")).setTooltip(tip("Shows the way on the minimap and world map. Dashes cross places you have not been to yet."));
+        int used = 5;
         // Charted has its own beam switch.
-        if (xaero) cell(3, 2, "Beam", Settings.active.enabled(GUIDE_BEAM), () -> toggle(GUIDE_BEAM, ""));
-        if (charted) cell(xaero ? 4 : 3, 2, "Cross-lobby book", Settings.active.enabled(SHARED_BOOK), () -> toggle(SHARED_BOOK, "Waypoint storage changes after restarting Minecraft."));
-        row += (charted && xaero ? 3 : 2) * ROW + 2;
+        if (xaero) cell(used++, 2, "Beam", Settings.active.enabled(GUIDE_BEAM), () -> toggle(GUIDE_BEAM, ""));
+        if (charted) cell(used++, 2, "Cross-lobby book", Settings.active.enabled(SHARED_BOOK), () -> toggle(SHARED_BOOK, "Waypoint storage changes after restarting Minecraft."));
+        row += (used + 1) / 2 * ROW + 2;
         labels.add(new Text(xaero && !charted ? "Places · each group is a set in Xaero's" : "Places", cx, row, DIM));
         row += 11;
         var names = MapSupport.categories();

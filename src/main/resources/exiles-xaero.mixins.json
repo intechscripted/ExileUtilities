@@ -7,7 +7,8 @@
     "XaeroTrackedPlayers",
     "XaeroPlayerSettings",
     "XaeroMapPlayerSettings",
-    "XaeroInfoLines"
+    "XaeroInfoLines",
+    "XaeroMinimapPath"
   ],
   "injectors": {
     "defaultRequire": 1

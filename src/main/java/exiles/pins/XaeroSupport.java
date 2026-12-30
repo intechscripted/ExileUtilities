@@ -13,7 +13,7 @@ public final class XaeroSupport {
     private static final boolean MINIMAP = FabricLoader.getInstance().isModLoaded("xaerominimap");
     private static final boolean WORLD_MAP = FabricLoader.getInstance().isModLoaded("xaeroworldmap");
     private static final String INCOMPATIBLE = "This version of Xaero's Minimap is not supported. Update it and ExileUtilities.";
-    private static boolean minimapBroken, mapBroken, hudBroken;
+    private static boolean minimapBroken, mapBroken, hudBroken, pathAdded;
 
     private XaeroSupport() {}
 
@@ -22,6 +22,11 @@ public final class XaeroSupport {
 
     public static void register() {
         verifyPlayerLock();
+        if (WORLD_MAP) ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            if (pathAdded) return;
+            try { pathAdded = exiles.paths.XaeroPathLayer.add(); }
+            catch (LinkageError e) { pathAdded = true; log(e); }
+        });
         if (!MINIMAP) return;
         DestinationGuide.register();
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {

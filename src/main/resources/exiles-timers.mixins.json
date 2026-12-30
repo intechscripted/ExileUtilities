@@ -16,7 +16,8 @@
     "SocialChatHook",
     "SocialChatScreenHook",
     "SocialSender",
-    "ProfileCommand"
+    "ProfileCommand",
+    "GroundChanged"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -9,7 +9,9 @@
     "ChartedRadarSettings",
     "ChartedRadarOnboarding",
     "ChartedLobbyMap",
-    "ChartedIslandTiles"
+    "ChartedIslandTiles",
+    "ChartedMapPath",
+    "ChartedMinimapPath"
   ],
   "injectors": {
     "defaultRequire": 1
