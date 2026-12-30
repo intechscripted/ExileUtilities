@@ -1,16 +1,16 @@
 # ExileUtilities player guide
 
-> Version 1.13.1 · Minecraft 26.4.1 · Fabric client mod for MineBounds Exiles
+> Version 1.13.2 · Minecraft 26.4.1 · Fabric client mod for MineBounds Exiles
 
 [Installation](#installation) · [Keybinds](#keybinds) · [Wiki and auction](#wiki-and-auction) · [Items and crafting](#items-and-crafting) · [Timers](#timers) · [Chat and players](#chat-and-players) · [Map and waypoints](#map-and-waypoints) · [Commands](#command-reference)
 
 ## Installation
 
 1. Install Minecraft **26.4.1**, Java **25+**, Fabric Loader **0.20.1+**, and Fabric API for this Minecraft version.
-2. Download `ExileUtilities-1.13.1.jar` from the [release assets](https://github.com/intechscripted/ExileUtilities/releases). Close Minecraft, remove older ExileUtilities JARs and place the new JAR in your instance's `mods` folder. The waypoint helper is bundled; remove a separately installed `exiles-shared-waypoints-1.0.0.jar`.
+2. Download `ExileUtilities-1.13.2.jar` from the [release assets](https://github.com/intechscripted/ExileUtilities/releases). Close Minecraft, remove older ExileUtilities JARs and place the new JAR in your instance's `mods` folder. The waypoint helper is bundled; remove a separately installed `exiles-shared-waypoints-1.0.0.jar`.
 3. Launch Fabric, press **Join MineBounds Exiles** on the title screen, and run `/eu settings`. The button connects straight away and can be switched off under **General**.
 
-The embedded wiki and map require 64-bit Windows and the [Microsoft Edge WebView2 Runtime (Evergreen x64)](https://developer.microsoft.com/microsoft-edge/webview2/consumer/). Version 1.11.11 bundles the SDK support libraries, so you do not need Visual Studio installed to use these features. Map mods are optional. ExileUtilities supports **Xaero's Minimap 26.6.4** with or without **Xaero's World Map 1.47.5**, and **Charted 0.4.2+26.4**. If Charted is installed it must be that exact version.
+The embedded wiki and map require 64-bit Windows and the [Microsoft Edge WebView2 Runtime (Evergreen x64)](https://developer.microsoft.com/microsoft-edge/webview2/consumer/). You do not need Visual Studio installed to use these features. Map mods are optional. ExileUtilities supports **Xaero's Minimap 26.6.4** with or without **Xaero's World Map 1.47.5**, and **Charted 0.4.2+26.4**. If Charted is installed it must be that exact version.
 
 ## Keybinds
 

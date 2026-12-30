@@ -1,4 +1,4 @@
-ExileUtilities 1.13.1
+ExileUtilities 1.13.2
 MineBounds Exiles | Player guide
 
 INSTALL AND GET STARTED
@@ -6,7 +6,7 @@ INSTALL AND GET STARTED
 Use Minecraft 26.4.1, Java 25 or later, Fabric Loader 0.20.1 or later,
 and Fabric API for Minecraft 26.4.1.
 
-1. Download ExileUtilities-1.13.1.jar from Assets on the v1.13.1 GitHub
+1. Download ExileUtilities-1.13.2.jar from Assets on the v1.13.2 GitHub
    release.
 2. Close Minecraft and replace the previous ExileUtilities JAR in your
    instance's mods folder. The waypoint helper comes in this JAR, so

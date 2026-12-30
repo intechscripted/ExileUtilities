@@ -42,19 +42,16 @@ def main():
     parser.add_argument("--install", required=True, type=Path, help="Folder containing versions and libraries")
     parser.add_argument("--mods", required=True, type=Path, help="Folder with the Fabric API and Charted JARs")
     parser.add_argument("--xaero", type=Path, help="Folder with the Xaero's Minimap and World Map JARs (defaults to --mods)")
-    parser.add_argument("--webview", required=True, type=Path, help="Microsoft.Web.WebView2.Core.dll")
-    parser.add_argument("--webview-loader", type=Path, help="x64 WebView2Loader.dll (defaults to the SDK DLL folder)")
+    parser.add_argument("--webview-loader", required=True, type=Path, help="x64 WebView2Loader.dll")
     args = parser.parse_args()
     install = args.install.resolve()
     mods = args.mods.resolve()
-    sdk = require_file(args.webview.resolve())
-    loader = require_file(args.webview_loader.resolve() if args.webview_loader else sdk.with_name("WebView2Loader.dll"))
+    loader = require_file(args.webview_loader.resolve())
     with loader.open("rb") as binary:
         binary.seek(0x3C)
         binary.seek(int.from_bytes(binary.read(4), "little"))
         if binary.read(6) != b"PE\x00\x00\x64\x86":
-            raise SystemExit("Use the Windows x64 WebView2Loader.dll for the x64 page host.")
-    csc = require_file(Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe")
+            raise SystemExit("Use the Windows x64 WebView2Loader.dll with the page host.")
     libraries = [require_file(install / "libraries" / line) for line in
                  (ROOT / "compile-libraries.txt").read_text().splitlines() if line]
     client = require_file(install / "versions/26.4.1/26.4.1.jar")
@@ -79,14 +76,9 @@ def main():
         helper_classes = work / "waypoint-classes"
         compile_java(src / "waypoints/java", helper_classes, dependencies, work)
         assemble(resources / "META-INF/jars" / HELPER, helper_classes, src / "waypoints/resources")
-        host = resources / "native/windows/PageHost.exe"
-        host.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(sdk, host.parent / "Microsoft.Web.WebView2.Core.dll")
-        shutil.copyfile(loader, host.parent / "WebView2Loader.dll")
-        subprocess.run([csc, "/nologo", "/target:winexe", "/platform:x64", "/optimize-",
-                        "/out:" + str(host), "/resource:Panel.js,Panel.js", "/r:System.Drawing.dll",
-                        "/r:System.Windows.Forms.dll", "/r:" + str(sdk), "PageHost.cs"],
-                       cwd=src / "pagehost", check=True)
+        native = resources / "native/windows"
+        native.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(loader, native / "WebView2Loader.dll")
         classes = work / "classes"
         compile_java(src / "main/java", classes, dependencies, work)
         candidate = work / RELEASE

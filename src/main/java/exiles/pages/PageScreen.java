@@ -25,9 +25,7 @@ public final class PageScreen extends Screen {
     private static PageScreen shown;
     private final String page;
     private Process host;
-    private static final java.util.List<String> HOST_FILES=java.util.List.of(
-            "PageHost.exe","Microsoft.Web.WebView2.Core.dll","WebView2Loader.dll");
-    private Path hostDirectory;
+    private static final String LOADER="WebView2Loader.dll";
     private String error;
     private volatile String hostMessage;
     private boolean started;
@@ -103,15 +101,11 @@ public final class PageScreen extends Screen {
         try {
             if (!System.getProperty("os.name","").toLowerCase(Locale.ROOT).startsWith("windows"))
                 throw new IOException("This embedded view requires Windows.");
+            if (!System.getProperty("os.arch","").equals("amd64"))
+                throw new IOException("This embedded view requires 64-bit x64 Java.");
             var path=FabricLoader.getInstance().getGameDir().resolve("exileutilities/webview");
             Files.createDirectories(path);
-            hostDirectory=Files.createTempDirectory("ExileUtilities-PageHost-");
-            for(String file:HOST_FILES){
-                try(var in=PageScreen.class.getResourceAsStream("/native/windows/"+file)){
-                    if(in==null)throw new IOException("Missing "+file+" in the mod JAR. Reinstall ExileUtilities.");
-                    Files.copy(in,hostDirectory.resolve(file));
-                }
-            }
+            addLoader(path.resolve(LOADER));
             var mcWindow = Minecraft.getInstance();
             if (!exiles.timers.Settings.active.enabled(exiles.timers.Settings.Feature.KEEP_PAGE_FULLSCREEN)
                     && mcWindow.options.fullscreen().get()) {
@@ -120,9 +114,7 @@ public final class PageScreen extends Screen {
                 mcWindow.getWindow().updateFullscreenIfChanged();
             }
             long hwnd=SDLProperties.SDL_GetPointerProperty(SDLVideo.SDL_GetWindowProperties(Minecraft.getInstance().getWindow().handle()), SDLVideo.SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0L);
-            host=new ProcessBuilder(hostDirectory.resolve("PageHost.exe").toString(),Long.toString(hwnd),page,path.toAbsolutePath().toString(),
-                    exiles.pins.MapSupport.installed())
-                    .directory(hostDirectory.toFile()).start();
+            host=startHost(path,hwnd);
             shown=this;
             Process running=host;
             positionWriter = Thread.ofVirtual().start(() -> {
@@ -165,12 +157,9 @@ public final class PageScreen extends Screen {
                     }
                 }catch(IOException | IllegalArgumentException ignored){}
             });
-            Path temp=hostDirectory;
-            host.onExit().thenRun(() -> cleanHost(temp));
         } catch(Exception e) {
             restorePageDisplay();
             error=e.getMessage();
-            if(hostDirectory!=null && host==null)cleanHost(hostDirectory);
         }
     }
     private void restorePageDisplay() {
@@ -180,19 +169,29 @@ public final class PageScreen extends Screen {
         mc.options.fullscreen().set(true);
         // Let the next normal render update apply the change after the screen closes.
     }
-    private static void cleanHost(Path directory){
-        // deleteOnExit runs in reverse order. Register the directory before any locked DLLs.
-        boolean deferred=false;
-        for(String file:HOST_FILES){
-            var path=directory.resolve(file);
-            try{Files.deleteIfExists(path);}
-            catch(IOException ignored){
-                if(!deferred){directory.toFile().deleteOnExit();deferred=true;}
-                path.toFile().deleteOnExit();
-            }
+    /** Microsoft's signed file that finds the WebView2 installed in Windows. */
+    private static void addLoader(Path target) throws IOException {
+        try(var in=PageScreen.class.getResourceAsStream("/native/windows/"+LOADER)){
+            if(in==null)throw new IOException("Missing "+LOADER+" in the mod JAR. Reinstall ExileUtilities.");
+            byte[] wanted=in.readAllBytes();
+            if(!Files.isRegularFile(target) || !java.util.Arrays.equals(Files.readAllBytes(target),wanted))Files.write(target,wanted);
         }
-        if(!deferred)try{Files.deleteIfExists(directory);}
-        catch(IOException ignored){directory.toFile().deleteOnExit();}
+    }
+    /** Runs {@link exiles.pagehost.PageHost} from the mod JAR with the game's own Java. */
+    private Process startHost(Path folder,long window) throws IOException {
+        folder=folder.toRealPath();
+        var bin=Path.of(System.getProperty("java.home"),"bin");
+        var program=bin.resolve("java.exe");
+        if(!Files.isRegularFile(program))program=bin.resolve("javaw.exe");
+        var jar=FabricLoader.getInstance().getModContainer("exiles_utilities").orElseThrow().getOrigin().getPaths().getFirst().toRealPath();
+        // Java cannot read every letter in a folder name from its command line. A path from here to the mods folder avoids those names.
+        String mod=jar.getRoot().equals(folder.getRoot())?folder.relativize(jar).toString():jar.toString();
+        var command=new ProcessBuilder(program.toString(),"-Xmx64m","-XX:+UseSerialGC","-XX:TieredStopAtLevel=1","-XX:-UsePerfData",
+                "--enable-native-access=ALL-UNNAMED","-cp",mod,"exiles.pagehost.PageHost",
+                Long.toString(window),page,exiles.pins.MapSupport.installed()).directory(folder.toFile());
+        // Options meant for the game would slow the page down or print into its messages.
+        command.environment().keySet().removeAll(java.util.List.of("JAVA_TOOL_OPTIONS","_JAVA_OPTIONS","JDK_JAVA_OPTIONS"));
+        return command.start();
     }
     @Override public void tick() {
         if(host==null) return;
