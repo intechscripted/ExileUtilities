@@ -1,6 +1,9 @@
 package exiles.pins;
 
-/** Keeps the timers clear of Xaero's minimap, which starts in the same corner. */
+import exiles.map.Minimap;
+import net.minecraft.client.Minecraft;
+
+/** Keeps the timers clear of our minimap and of Xaero's, which start in the same corner. */
 public final class TimerSpot {
     record Box(int left, int top, int right, int bottom) {
         /** Adds the lines of text, such as coordinates, that Xaero's writes on the side nearer the middle of the screen. */
@@ -23,7 +26,9 @@ public final class TimerSpot {
     /** The first text baseline for timers that would start at y, take up this height and cover left to right. */
     public static int y(int y, int height, int left, int right, int lines, int screenHeight) {
         var map = XaeroSupport.minimapBox();
-        return map == null ? y : clear(y, height, left, right, map.withLines(lines, screenHeight), screenHeight);
+        if (map != null) y = clear(y, height, left, right, map.withLines(lines, screenHeight), screenHeight);
+        var own = Minimap.covers(Minecraft.getInstance().getWindow().getGuiScaledWidth(), screenHeight);
+        return own == null ? y : clear(y, height, left, right, new Box(own.left(), own.top(), own.left() + own.width(), own.top() + own.height()), screenHeight);
     }
 
     static int clear(int y, int height, int left, int right, Box map, int screenHeight) {

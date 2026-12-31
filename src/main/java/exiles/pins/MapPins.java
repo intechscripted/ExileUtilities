@@ -7,8 +7,6 @@ import java.util.*;
 import net.minecraft.client.Minecraft;
 
 public final class MapPins {
-    private static final Map<String,Integer> COLORS=Map.of("mines",0x75BA75,"special",0xAE8AE5,"hostile",0xDA6D55,
-            "safe",0x67BAC4,"boss",0xBA74CB,"npc",0xE2B968,"flight",0x85B9ED,"portal",0x947AD6,"spawn",0xF2D889);
     private static WaypointBook last;
     private static boolean groupViewInitialized;
     private static final String DIM="minecraft:overworld";
@@ -29,16 +27,19 @@ public final class MapPins {
     public static void sync(){
         var book=current();
         if(book!=last && book!=null){
-            if(exiles.timers.Settings.active.enabled(exiles.timers.Settings.Feature.PIN_IMPORT) && importInto(book)>0)Waypoints.changed();
+            if(!MapSupport.own() && exiles.timers.Settings.active.enabled(exiles.timers.Settings.Feature.PIN_IMPORT) && importInto(book)>0)Waypoints.changed();
             initializeGroupView(Waypoints.FOLDED);
         }
         last=book;
+        if(book!=null)stepAside(book,MapSupport.own());
+        // Our own map keeps the destination. One that was left here would stay on the screen for good.
+        if(MapSupport.own())forgetDestination();
         arrive(book);
         DestinationGuide.showCharted(guided(book));
     }
     private static void arrive(WaypointBook book){
         var mc=Minecraft.getInstance();
-        if(book==null || mc.level==null || exiles.pages.MineBoundsWorld.lobby(mc.level))return;
+        if(book==null || MapSupport.own() || mc.level==null || exiles.pages.MineBoundsWorld.lobby(mc.level))return;
         for(var w:arrive(book,ARRIVAL,mc.level.dimension().identifier().toString(),mc.player.getX(),mc.player.getZ())){
             if(Waypoints.leading(w))Waypoints.stopLeading();
             book.forget(w.id);Waypoints.changed();
@@ -60,7 +61,7 @@ public final class MapPins {
     }
     private static DestinationGuide.Target guided(WaypointBook book){
         var level=Minecraft.getInstance().level;
-        if(book==null || level==null || exiles.pages.MineBoundsWorld.lobby(level))return null;
+        if(book==null || MapSupport.own() || level==null || exiles.pages.MineBoundsWorld.lobby(level))return null;
         var w=Waypoints.leading();
         if(w==null || !level.dimension().identifier().toString().equals(w.dimension))return null;
         return new DestinationGuide.Target(w.name,w.x,w.y==null?Minecraft.getInstance().player.getBlockY():w.y,w.z,0xFF000000|w.color);
@@ -75,6 +76,32 @@ public final class MapPins {
         // Only remove temporary waypoints that ExileUtilities made.
         if(w.kind==Waypoint.Kind.TEMPORARY && w.origin!=null && w.origin.startsWith("exileutilities:")){book.forget(w.id);Waypoints.changed();}
         return "";
+    }
+    /** Hides the imported groups while our map is in use, and shows the same ones again afterwards. */
+    private static void stepAside(WaypointBook book,boolean aside){
+        if(aside==(exiles.map.MapBook.chartedGroups()!=null))return;
+        if(aside){
+            var shown=Places.categories().stream().filter(c->book.groupShown(groupName(c))).toList();
+            exiles.map.MapBook.chartedGroups(shown);
+            for(var c:shown)book.showGroup(groupName(c),false);
+        }else{
+            for(var c:exiles.map.MapBook.chartedGroups())book.showGroup(groupName(c),true);
+            exiles.map.MapBook.chartedGroups(null);
+        }
+        Waypoints.changed();
+    }
+    /** Takes away the destinations that this mod made. */
+    static void forgetDestination(){
+        var book=current();
+        if(book==null)return;
+        boolean any=false;
+        for(String origin:List.of(TARGET,CHAT)){
+            var w=book.byOrigin(origin);
+            if(w==null)continue;
+            if(Waypoints.leading(w))Waypoints.stopLeading();
+            book.forget(w.id);any=true;
+        }
+        if(any)Waypoints.changed();
     }
     public static void reloadImport(){last=null;}
     public static Boolean categoryVisible(String name){
@@ -98,7 +125,7 @@ public final class MapPins {
         for(var loc:Places.ALL){
             String origin=PREFIX+loc.id();
             if(book.hasOrigin(origin))continue;
-            var w=new Waypoint(loc.name(),loc.x(),loc.y(),loc.z(),DIM,COLORS.get(loc.layer()),Waypoint.Kind.MANUAL,System.currentTimeMillis()/1000);
+            var w=new Waypoint(loc.name(),loc.x(),loc.y(),loc.z(),DIM,Places.COLORS.get(loc.layer()),Waypoint.Kind.MANUAL,System.currentTimeMillis()/1000);
             w.origin=origin;
             w.id=UUID.nameUUIDFromBytes(origin.getBytes(StandardCharsets.UTF_8)).toString();
             w.group=groupName(Places.GROUPS.get(loc.layer()));

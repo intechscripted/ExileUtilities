@@ -108,6 +108,13 @@ public final class CraftPins {
         return plans;
     }
 
+    /** The materials that the pinned crafts still need and that cannot be crafted. */
+    public static java.util.Set<String> missing() {
+        var ids = new java.util.TreeSet<String>();
+        for (var plan : plans()) for (var step : plan.steps()) for (var part : step.parts()) if (!part.done() && !ItemBook.RECIPES.containsKey(part.id())) ids.add(part.id());
+        return ids;
+    }
+
     public static void commands(LiteralArgumentBuilder<FabricClientCommandSource> root) {
         root.then(literal("craft").executes(c -> {
             if (pins.isEmpty()) c.getSource().sendFeedback(Component.literal("Nothing pinned. Use /eu craft <item>, or right-click an item in the item list."));

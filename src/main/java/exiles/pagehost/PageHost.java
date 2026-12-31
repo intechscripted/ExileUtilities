@@ -55,7 +55,7 @@ public final class PageHost {
     public static void main(String[] args) {
         int code = 2;
         try {
-            if (args.length == 3 && args[2].matches("none|charted|xaero|both") && PageRules.start(args[1])) {
+            if (args.length == 3 && args[2].matches("own|charted|xaero|both") && PageRules.start(args[1])) {
                 var host = new PageHost(Long.parseLong(args[0]), args[1], args[2]);
                 String error = host.run();
                 if (error == null) code = 0;
@@ -193,7 +193,7 @@ public final class PageHost {
         String address = Com.string(args, 3), here = Com.string(web, 4);
         if (address.startsWith(PageRules.WAYPOINT)) {
             String waypoint = PageRules.waypoint(address);
-            if (waypoint == null || mapMods.equals("none") || !PageRules.mapPage(here)) return;
+            if (waypoint == null || !PageRules.mapPage(here)) return;
             var args3 = Com.as(args, "842bed3c-6ad6-4dd9-b938-28c96667ad66");
             var frame = Com.object(args3, 12);
             Com.release(args3);

@@ -7,7 +7,7 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class TimerList {
     static final CustomTimers custom = new CustomTimers(FabricLoader.getInstance().getConfigDir().resolve("exileutilities-timers.properties"));
     /** The setting that shows each of Schedule.MINES, in the same order. */
-    static final List<Settings.Feature> SWITCHES = List.of(Settings.Feature.GROTTO, Settings.Feature.OCEANIC, Settings.Feature.ANUBIS,
+    public static final List<Settings.Feature> SWITCHES = List.of(Settings.Feature.GROTTO, Settings.Feature.OCEANIC, Settings.Feature.ANUBIS,
             Settings.Feature.MAGMA, Settings.Feature.SANCTUM, Settings.Feature.DESPAIR);
     private static boolean reported;
 

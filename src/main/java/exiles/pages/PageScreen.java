@@ -65,6 +65,7 @@ public final class PageScreen extends Screen {
         exiles.items.HudMenu.register();
         exiles.items.ItemBrowser.register(category);
         ItemWiki.register(category);
+        exiles.map.MapKeys.register(category);
         exiles.social.SocialChat.register(category);
         settingsKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.exileutilities.settings",InputConstants.UNKNOWN.getValue(),category));
         mapKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.exileutilities.map", InputConstants.KEY_F7, category));

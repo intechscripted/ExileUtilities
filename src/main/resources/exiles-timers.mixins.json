@@ -17,7 +17,8 @@
     "SocialChatScreenHook",
     "SocialSender",
     "ProfileCommand",
-    "GroundChanged"
+    "GroundChanged",
+    "SpriteImage", "GuiInside", "BehindMap"
   ],
   "injectors": {
     "defaultRequire": 1

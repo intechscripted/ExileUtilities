@@ -15,6 +15,11 @@ abstract class MineHud {
     @Unique private java.util.List<Schedule.Entry> exilesRows = java.util.List.of();
 
     @Inject(method="extractHotbarAndDecorations", at=@At("TAIL"))
+    private void drawExilesMap(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        exiles.map.Minimap.draw(graphics);
+    }
+
+    @Inject(method="extractHotbarAndDecorations", at=@At("TAIL"))
     private void drawExilesGuide(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         exiles.pins.DestinationGuide.hud(graphics);
     }

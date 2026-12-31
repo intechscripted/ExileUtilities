@@ -1,6 +1,10 @@
 {
   "key.category.exiles_utilities.main": "ExileUtilities",
-  "key.exileutilities.map": "Open World Map",
+  "key.exileutilities.map": "Open website map",
+  "key.exileutilities.fullmap": "Open map",
+  "key.exileutilities.addwaypoint": "Add waypoint here",
+  "key.exileutilities.zoomin": "Minimap: zoom in",
+  "key.exileutilities.zoomout": "Minimap: zoom out",
   "key.exileutilities.itemwiki": "Open hovered item in Wiki",
   "key.exileutilities.wiki": "Open Wiki",
   "key.exileutilities.sourcetips": "Hold to show tooltip sections",

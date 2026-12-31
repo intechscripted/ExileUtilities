@@ -13,15 +13,17 @@ public final class MapLine {
     private MapLine() {}
     public static boolean hidden() { return PathGuide.shape() == null; }
 
-    public static void draw(Placer placer, Frame frame, double width, Brush brush) {
+    public static void draw(Placer placer, Frame frame, double width, Brush brush) { draw(placer, frame, width, brush, null); }
+    /** With the place on the screen where the map shows the player, or null. */
+    public static void draw(Placer placer, Frame frame, double width, Brush brush, double[] start) {
         var shape = PathGuide.shape();
-        if (shape != null) draw(shape, placer, frame, width, brush);
+        if (shape != null) draw(shape, placer, frame, width, brush, start);
     }
 
-    static void draw(PathGuide.Shape shape, Placer placer, Frame frame, double width, Brush brush) {
+    static void draw(PathGuide.Shape shape, Placer placer, Frame frame, double width, Brush brush, double[] start) {
         int size = shape.x().length;
         var at = new double[size][];
-        for (int i = 0; i < size; i++) at[i] = placer.at(shape.x()[i], shape.y()[i], shape.z()[i]);
+        for (int i = 0; i < size; i++) at[i] = i == 0 && start != null ? start : placer.at(shape.x()[i], shape.y()[i], shape.z()[i]);
         for (int pass = 0; pass < 2; pass++) {
             double wide = pass == 0 ? width * 1.9 : width;
             int color = pass == 0 ? EDGE : shape.color();

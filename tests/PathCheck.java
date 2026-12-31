@@ -119,6 +119,17 @@ public final class PathCheck {
         check("stays below the roof", last(world.find(0, 10, 5, 40, 10, 5)).height() == 20);
         check("starts from the roof", world.find(0, 13, 5, 40, 13, 5).steps()[0].height() == 26);
 
+        // Leaves around the player's feet leave no floor there. The next floor straight down is in a cave.
+        world = flat();
+        world.box(0, 1, 0, 20, 1, 20, FULL);
+        world.box(5, 10, 5, 5, 11, 5, FULL);
+        way = world.find(5, 10, 5, 40, 10, 5);
+        check("starts beside the player, not in the cave below", way.end() == PathFinder.End.ARRIVES && way.steps()[0].height() == 20);
+        world = flat();
+        world.box(-64, 10, -64, 4, 30, 143, FULL);
+        check("starts on the cliff when the player stands on its edge", world.find(5, 31, 5, -30, 31, 5).steps()[0].height() == 62);
+        check("starts below the cliff once the player falls", world.find(5, 25, 5, 40, 10, 5).steps()[0].height() == 20);
+
         world = flat();
         world.unknownFrom = 3;
         way = world.find(0, 10, 0, 100, 10, 0);
@@ -155,7 +166,7 @@ public final class PathCheck {
         check("clips a line", java.util.Arrays.equals(MapLine.clip(-10, 5, 20, 5, frame), new double[]{0, 5, 10, 5}));
         check("drops a line outside", MapLine.clip(-10, -5, 20, -5, frame) == null && MapLine.clip(11, 0, 11, 9, frame) == null);
         int[] lines = {0};
-        MapLine.draw(new PathGuide.Shape(new double[]{0, 5, 1000}, new double[3], new double[]{0, 5, 5}, 2, -1), (x, y, z) -> new double[]{x, z}, frame, 1, (a, b, c, d, w, color) -> lines[0]++);
+        MapLine.draw(new PathGuide.Shape(new double[]{0, 5, 1000}, new double[3], new double[]{0, 5, 5}, 2, -1), (x, y, z) -> new double[]{x, z}, frame, 1, (a, b, c, d, w, color) -> lines[0]++, null);
         check("draws only what fits: " + lines[0], lines[0] > 2 && lines[0] < 10);
 
         var wide = flat().chunk(0, 0);

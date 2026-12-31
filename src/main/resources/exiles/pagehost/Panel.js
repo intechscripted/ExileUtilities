@@ -130,7 +130,7 @@
       hide(group);
     }
   }
-  // The page host fills in which supported map mods are installed: none, charted, xaero or both.
+  // The page host fills in where a waypoint goes: own, charted, xaero or both. A page without the mod says none.
   const mapMods = /*EU_MAP_MODS*/'none';
   function pinButtons() {
     if (!/^\/worldmap\/?$/.test(location.pathname)) return;
@@ -143,16 +143,6 @@
       button.style.cssText='display:block;width:100%;margin:8px 0;padding:7px 10px;background:#103740;color:#85eee5;border:1px solid #286367;border-radius:6px;cursor:pointer;font:inherit';
       button.onclick=()=>{
         if (!navigator.userActivation.isActive) return;
-        if (mapMods==='none') {
-          if (!card.querySelector('[data-eu-map-required]')) {
-            const notice=document.createElement('div');
-            notice.dataset.euMapRequired='';
-            notice.setAttribute('role','status');
-            notice.textContent="Install Charted 0.4.2+26.4 or Xaero's Minimap to set a waypoint.";
-            button.after(notice);
-          }
-          return;
-        }
         const nums=findCoords()?.textContent.match(/-?\d+/g);
         const name=card.querySelector('h2')?.textContent.trim() || card.getAttribute('aria-label');
         if(name && nums?.length===3) {

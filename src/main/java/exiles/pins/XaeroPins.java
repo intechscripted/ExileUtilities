@@ -30,10 +30,10 @@ import xaero.hud.minimap.world.MinimapWorld;
  */
 final class XaeroPins {
     private record Spot(int x, int y, int z) {}
-    private static final Map<String, WaypointColor> COLORS = Map.of(
-            "mines", WaypointColor.GREEN, "special", WaypointColor.PURPLE, "hostile", WaypointColor.RED,
-            "safe", WaypointColor.AQUA, "boss", WaypointColor.MAGENTA, "npc", WaypointColor.GOLD,
-            "flight", WaypointColor.LIGHT_BLUE, "portal", WaypointColor.DARK_PURPLE, "spawn", WaypointColor.YELLOW);
+    private static final Map<String, WaypointColor> COLORS = Map.ofEntries(Map.entry("mines", WaypointColor.GREEN), Map.entry("special", WaypointColor.PURPLE),
+            Map.entry("hostile", WaypointColor.RED), Map.entry("safe", WaypointColor.AQUA), Map.entry("boss", WaypointColor.MAGENTA), Map.entry("npc", WaypointColor.GOLD),
+            Map.entry("flight", WaypointColor.LIGHT_BLUE), Map.entry("portal", WaypointColor.DARK_PURPLE), Map.entry("spawn", WaypointColor.YELLOW),
+            Map.entry("crafting", WaypointColor.DARK_RED), Map.entry("campfire", WaypointColor.GRAY));
     /** Tells our pins apart from any waypoints that the player adds to the same set. */
     private static final Map<String, Set<Spot>> SPOTS = Places.ALL.stream().collect(Collectors.groupingBy(
             Places.Location::layer, Collectors.mapping(p -> new Spot(p.x(), p.y(), p.z()), Collectors.toSet())));
@@ -72,8 +72,10 @@ final class XaeroPins {
         guide(mc);
         if (world == null) return;
         var wanted = wanted();
-        if (!lobby && (world != synced || !wanted.equals(applied))) {
-            if (sync(world, wanted)) {
+        // Our own map keeps the destination. One that was left here would stay on the screen for good.
+        boolean left = !lobby && MapSupport.own() && forgetDestination(world);
+        if (!lobby && (left || world != synced || !wanted.equals(applied))) {
+            if (sync(world, wanted) | left) {
                 try { session.getWorldManagerIO().saveWorld(world); }
                 catch (IOException e) {
                     System.getLogger("ExileUtilities").log(System.Logger.Level.WARNING, "Could not save the Xaero's waypoint sets", e);
@@ -88,7 +90,7 @@ final class XaeroPins {
     }
 
     private static void guide(Minecraft mc) {
-        leading = guiding == null ? List.of() : guided(guiding);
+        leading = guiding == null || MapSupport.own() ? List.of() : guided(guiding);
         ARRIVAL.keep(leading);
         DestinationGuide.show(leading.stream().map(w -> new DestinationGuide.Target(w.getLocalizedName(), w.getX(), height(w, mc.player.getBlockY()), w.getZ(),
                 0xFF000000 | w.getWaypointColor().getHex())).toList());
@@ -149,8 +151,26 @@ final class XaeroPins {
         return "";
     }
 
+    static String forgetDestination() {
+        return save(world -> {
+            forgetDestination(world);
+            return "";
+        });
+    }
+    /** Returns whether there was one. */
+    static boolean forgetDestination(MinimapWorld world) {
+        boolean any = false;
+        for (var set : world.getIterableWaypointSets()) {
+            var made = new ArrayList<Waypoint>();
+            for (var pin : set.getWaypoints()) if (replaceable(pin)) made.add(pin);
+            set.removeAll(made);
+            any |= !made.isEmpty();
+        }
+        return any;
+    }
+
     static List<String> wanted() {
-        if (!Settings.active.enabled(Settings.Feature.PIN_IMPORT)) return List.of();
+        if (!Settings.active.enabled(Settings.Feature.PIN_IMPORT) || MapSupport.own()) return List.of();
         return Places.categories().stream().map(Places::layer)
                 .filter(layer -> Settings.active.enabled(XaeroSupport.feature(layer))).toList();
     }
@@ -206,7 +226,12 @@ final class XaeroPins {
 
     /** Mines A to Z are known by their letter. */
     static String symbol(Places.Location place) {
-        return place.layer().equals("mines") ? place.name().substring(0, 1) : symbol(place.name());
+        return switch (place.layer()) {
+            case "mines" -> place.name().substring(0, 1);
+            case "crafting" -> "CT";
+            case "campfire" -> "CF";
+            default -> symbol(place.name());
+        };
     }
 
     /** The mine letter from a flight point such as "A · Amethyst Cavern", otherwise the initials of up to two words. */

@@ -11,7 +11,8 @@
     "ChartedLobbyMap",
     "ChartedIslandTiles",
     "ChartedMapPath",
-    "ChartedMinimapPath"
+    "ChartedMinimapPath",
+    "ChartedMinimapHidden"
   ],
   "injectors": {
     "defaultRequire": 1

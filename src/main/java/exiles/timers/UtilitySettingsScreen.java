@@ -3,20 +3,24 @@ package exiles.timers;
 import exiles.combat.CombatHud;
 import exiles.combat.TipVisibility;
 import exiles.items.CraftPins;
+import exiles.map.MapBook;
+import exiles.map.MapKeys;
+import exiles.map.Minimap;
 import exiles.pages.PageScreen;
-import exiles.pins.ChartedSupport;
 import exiles.pins.MapSupport;
-import exiles.pins.XaeroSupport;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import static exiles.timers.Settings.Feature.*;
 
@@ -28,9 +32,10 @@ public final class UtilitySettingsScreen extends Screen {
         ITEMS("Item list", "The searchable list beside your inventory"),
         TOOLTIPS("Item tooltips", "What the mod adds to an item's tooltip"),
         CRAFTS("Pinned crafts", "Track what you are crafting"),
-        PAGES("Map & wiki", "The website inside the game"),
-        PINS("Waypoints", "Pins and guidance in your map mod"),
-        GENERAL("General", "Joining the server and your screen layout");
+        MAP("Map & minimap", "Which map you use, and how it looks"),
+        PINS("Waypoints", "Guidance and pins"),
+        PAGES("Website", "The website inside the game"),
+        GENERAL("General", "Joining the server, keys and your screen layout");
         final String label, about;
         Section(String label, String about) { this.label = label; this.about = about; }
     }
@@ -52,6 +57,11 @@ public final class UtilitySettingsScreen extends Screen {
         section = Section.ITEMS;
         return new UtilitySettingsScreen();
     }
+    /** Opens on the map section. */
+    public static UtilitySettingsScreen map() {
+        section = Section.MAP;
+        return new UtilitySettingsScreen();
+    }
     @Override public boolean isPauseScreen() { return false; }
     @Override public void tick() { if (!CombatHud.on(minecraft)) onClose(); }
 
@@ -70,7 +80,6 @@ public final class UtilitySettingsScreen extends Screen {
         }
         by += 4;
         button(x, by, side, "Chat & players…", "Chat tabs, filters, friends and coordinates", () -> minecraft.gui.setScreen(exiles.social.SocialScreen.home(this)));
-        button(x, by + SIDE_ROW, side, "Key binds…", "All keys of the mod are under ExileUtilities", () -> minecraft.gui.setScreen(new KeyBindsScreen(this, minecraft.options)));
         row = y + 34;
         switch (section) {
             case TIMERS -> timers();
@@ -78,6 +87,7 @@ public final class UtilitySettingsScreen extends Screen {
             case ITEMS -> items(Settings.active);
             case TOOLTIPS -> tooltips();
             case CRAFTS -> crafts();
+            case MAP -> map(Settings.active);
             case PAGES -> pages();
             case PINS -> pins();
             case GENERAL -> general();
@@ -161,7 +171,52 @@ public final class UtilitySettingsScreen extends Screen {
             Settings.active.withCorner(corners.get((corners.indexOf(Settings.active.corner()) + 1) % corners.size())).save();
             refresh("");
         });
-        setting("Place and size", "Adjust…", "Move and resize the timers and pinned crafts", () -> minecraft.gui.setScreen(new MoveHudScreen(this)));
+        adjust();
+        alarm();
+    }
+    private void adjust() { setting("Place and size", "Adjust…", "Move and resize the timers, the pinned crafts and the minimap", () -> minecraft.gui.setScreen(new MoveHudScreen(this))); }
+    /** From 0, which is off, to 60 minutes. */
+    private void alarm() {
+        var slider = new AbstractSliderButton(cx, row, cw, 20, Component.empty(), MapBook.mineMinutes() / 60.0) {
+            private int minutes() { return (int) Math.round(value * 60); }
+            @Override protected void updateMessage() { setMessage(Component.literal("Set a waypoint: " + (minutes() == 0 ? "Off" : minutes() + " min before opening"))); }
+            @Override protected void applyValue() {}
+            @Override public void onRelease(MouseButtonEvent event) { super.onRelease(event); store(); }
+            @Override public boolean keyPressed(KeyEvent event) { boolean used = super.keyPressed(event); if (used) store(); return used; }
+            private void store() {
+                if (minutes() == MapBook.mineMinutes()) return;
+                report(MapBook.mineMinutes(minutes()));
+            }
+            { updateMessage(); }
+        };
+        slider.setTooltip(tip("Before a mine that is switched on here opens, it becomes your waypoint. If you already have a destination, chat asks first."));
+        addRenderableWidget(slider);
+        row += ROW;
+    }
+    private void report(String problem) { message = problem; error = !problem.isEmpty(); }
+    private void map(Settings cfg) {
+        boolean on = MapSupport.own(), others = MapSupport.others();
+        String other = MapSupport.othersName();
+        if (others) setting("Map to use", on ? "ExileUtilities" : other, "ExileUtilities: this mod's map and minimap, and the other minimap is hidden. " + other + ": this mod's map steps aside, and pins and waypoints go there.", () -> { MapSupport.switchMap(); refresh(""); });
+        else setting("Map", onOff(on), "The mod's own map and minimap. Open it with " + MapKeys.openName() + ".", () -> toggle(OWN_MAP, ""));
+        setting("Minimap", onOff(Minimap.chosen()), null, () -> { Minimap.toggle(); refresh(""); }).active = on;
+        int i = 0;
+        for (var choice : Minimap.Choice.values()) {
+            var button = cell(i++, 2, choice.label, choice.on(), () -> { choice.toggle(); refresh(""); });
+            button.setMessage(Component.literal(choice.label + " · " + choice.value()));
+            button.active = on;
+            if (choice == Minimap.Choice.QUALITY) button.setTooltip(tip("How the large map in 3D looks while it moves. High is the sharpest. Low is less work for the graphics card. When the map stands still, both look the same."));
+        }
+        // The last one is beside the choices, so that all rows fit.
+        var open = cell(i++, 2, "Open the full map", false, MapSupport::openMap);
+        open.setMessage(Component.literal("Open the full map"));
+        open.setTooltip(tip("Key: " + (on && MapSupport.worldMap() ? "M or " : "") + MapKeys.openName()));
+        open.active = on || others;
+        row += Math.ceilDiv(i, 2) * ROW;
+        adjust();
+        row += 2;
+        // One short line, because the last button is beside it.
+        note(on || !others ? "The whole world comes with the mod." : "Choose ExileUtilities for this mod's map.");
     }
     private void customTimers() {
         note("Time: 45m, 18:00 (UK time), or a schedule like 20m 5h 30m: starts in, repeats every, stays open.");
@@ -218,12 +273,12 @@ public final class UtilitySettingsScreen extends Screen {
             Settings.active.toggle(CRAFT_NAMES).save();
             refresh("");
         });
-        setting("Place and size", "Adjust…", "Move and resize the timers and pinned crafts", () -> minecraft.gui.setScreen(new MoveHudScreen(this)));
+        adjust();
         if (CraftPins.all().isEmpty()) { row += 2; note("Nothing pinned. Right-click an item in the item list, or use /eu craft <item>."); return; }
         for (var pin : CraftPins.all()) setting(pin.label(), "Unpin", null, () -> refresh(CraftPins.remove(pin.id())));
     }
     private void pages() {
-        feature("World map key", "Opens the map with its key", MAP_KEY);
+        feature("Website map key", "Opens the website's map with its key", MAP_KEY);
         feature("Wiki key", "Opens the wiki with its key", WIKI_KEY);
         feature("My location on the map", null, MAP_LOCATION);
         setting("Fullscreen", Settings.active.enabled(KEEP_PAGE_FULLSCREEN) ? "Keep" : "Windowed",
@@ -231,7 +286,7 @@ public final class UtilitySettingsScreen extends Screen {
             Settings.active.toggle(KEEP_PAGE_FULLSCREEN).save();
             refresh("");
         });
-        setting("World map", "Open", null, () -> PageScreen.open("worldmap"));
+        setting("Website map", "Open", null, () -> PageScreen.open("worldmap"));
         setting("Wiki", "Open", null, () -> PageScreen.open("wiki"));
         setting("Event guide", "Open", null, () -> PageScreen.open("wiki/events"));
     }
@@ -250,26 +305,28 @@ public final class UtilitySettingsScreen extends Screen {
             refresh("Saved.");
         });
         row += ROW;
-        setting("Place and size", "Adjust…", "Move and resize the timers and pinned crafts", () -> minecraft.gui.setScreen(new MoveHudScreen(this)));
+        feature("Remember for new installs", "Keeps a copy of your settings and waypoints on this computer. A new instance or modpack with this mod starts with them.", KEEP_SETTINGS);
+        adjust();
+        setting("Keys", "Change…", "All keys of the mod are under ExileUtilities", () -> minecraft.gui.setScreen(new KeyBindsScreen(this, minecraft.options)));
         row += 2;
-        note("In your inventory you can also drag the timers, the pinned crafts and the item card directly, and resize them by the square at their corner.");
+        note("In your inventory you can also drag the timers, the pinned crafts, the minimap and the item card directly, and resize them by the square at their corner.");
     }
     private void pins() {
-        if (!MapSupport.available()) { note("Install Xaero's Minimap or Charted 0.4.2+26.4 to use waypoints."); return; }
-        boolean charted = ChartedSupport.available(), xaero = XaeroSupport.available();
+        boolean charted = MapSupport.charted(), xaero = MapSupport.xaero();
         cell(0, 2, "Set waypoints", Settings.active.enabled(NAVIGATE), () -> toggle(NAVIGATE, "")).setTooltip(tip("Lets the map, chat and item list set a destination"));
-        cell(1, 2, "Import pins", Settings.active.enabled(PIN_IMPORT), () -> { toggle(PIN_IMPORT, ""); MapSupport.reloadImport(); }).setTooltip(tip("Adds the official map's places to your map mod"));
+        cell(1, 2, "Beam", Settings.active.enabled(GUIDE_BEAM), () -> toggle(GUIDE_BEAM, "")).setTooltip(tip("A beam of light at your destination. Charted draws its own."));
         cell(2, 2, "Direction arrow", Settings.active.enabled(GUIDE_ARROW), () -> toggle(GUIDE_ARROW, ""));
         cell(3, 2, "Path on ground", Settings.active.enabled(PATH_GROUND), () -> toggle(PATH_GROUND, "")).setTooltip(tip("Draws a walkable way to your destination on the ground"));
         cell(4, 2, "Path on maps", Settings.active.enabled(PATH_MAP), () -> toggle(PATH_MAP, "")).setTooltip(tip("Shows the way on the minimap and world map. Dashes cross places you have not been to yet."));
         int used = 5;
-        // Charted has its own beam switch.
-        if (xaero) cell(used++, 2, "Beam", Settings.active.enabled(GUIDE_BEAM), () -> toggle(GUIDE_BEAM, ""));
+        if (charted || xaero) cell(used++, 2, "Import pins", Settings.active.enabled(PIN_IMPORT), () -> { toggle(PIN_IMPORT, ""); MapSupport.reloadImport(); }).setTooltip(tip("Adds the official map's places to your other map mod"));
         if (charted) cell(used++, 2, "Cross-lobby book", Settings.active.enabled(SHARED_BOOK), () -> toggle(SHARED_BOOK, "Waypoint storage changes after restarting Minecraft."));
         row += (used + 1) / 2 * ROW + 2;
-        labels.add(new Text(xaero && !charted ? "Places · each group is a set in Xaero's" : "Places", cx, row, DIM));
+        if (!charted && !xaero) { note("Which places the mod's own map shows is chosen on the map itself, under Map Layers."); return; }
+        labels.add(new Text(xaero && !charted ? "Places in Xaero's" : "Places in your other map mod", cx, row, DIM));
         row += 11;
         var names = MapSupport.categories();
+        // Long names need the room of a wide column.
         for (int i = 0; i < names.size(); i++) {
             String name = names.get(i);
             Boolean visible = MapSupport.categoryVisible(name);

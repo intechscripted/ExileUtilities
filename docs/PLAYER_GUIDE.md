@@ -1,22 +1,25 @@
 # ExileUtilities player guide
 
-> Version 1.13.2 · Minecraft 26.4.1 · Fabric client mod for MineBounds Exiles
+> Version 1.14.0 · Minecraft 26.4.1 · Fabric client mod for MineBounds Exiles
 
 [Installation](#installation) · [Keybinds](#keybinds) · [Wiki and auction](#wiki-and-auction) · [Items and crafting](#items-and-crafting) · [Timers](#timers) · [Chat and players](#chat-and-players) · [Map and waypoints](#map-and-waypoints) · [Commands](#command-reference)
 
 ## Installation
 
 1. Install Minecraft **26.4.1**, Java **25+**, Fabric Loader **0.20.1+**, and Fabric API for this Minecraft version.
-2. Download `ExileUtilities-1.13.2.jar` from the [release assets](https://github.com/intechscripted/ExileUtilities/releases). Close Minecraft, remove older ExileUtilities JARs and place the new JAR in your instance's `mods` folder. The waypoint helper is bundled; remove a separately installed `exiles-shared-waypoints-1.0.0.jar`.
+2. Download `ExileUtilities-1.14.0.jar` from the [release assets](https://github.com/intechscripted/ExileUtilities/releases). Close Minecraft, remove older ExileUtilities JARs and place the new JAR in your instance's `mods` folder. The waypoint helper is bundled; remove a separately installed `exiles-shared-waypoints-1.0.0.jar`.
 3. Launch Fabric, press **Join MineBounds Exiles** on the title screen, and run `/eu settings`. The button connects straight away and can be switched off under **General**.
 
-The embedded wiki and map require 64-bit Windows and the [Microsoft Edge WebView2 Runtime (Evergreen x64)](https://developer.microsoft.com/microsoft-edge/webview2/consumer/). You do not need Visual Studio installed to use these features. Map mods are optional. ExileUtilities supports **Xaero's Minimap 26.6.4** with or without **Xaero's World Map 1.47.5**, and **Charted 0.4.2+26.4**. If Charted is installed it must be that exact version.
+The embedded wiki and website map require 64-bit Windows and the [Microsoft Edge WebView2 Runtime (Evergreen x64)](https://developer.microsoft.com/microsoft-edge/webview2/consumer/). You do not need Visual Studio installed to use these features. The Exiles map and minimap are built in and need neither of these. Other map mods are optional. ExileUtilities supports **Xaero's Minimap 26.6.4** with or without **Xaero's World Map 1.47.5**, and **Charted 0.4.2+26.4**. If Charted is installed it must be that exact version.
 
 ## Keybinds
 
 | Default | Action |
 | --- | --- |
-| `F7` | Open the in-game world map |
+| `M` | Open the Exiles map (`N` with Xaero's World Map or Charted) |
+| `B` | Save a waypoint where you stand (unbound with another map mod) |
+| `[` and `]` | Zoom the minimap out and in |
+| `F7` | Open the website map |
 | `F8` | Open the in-game wiki |
 | `U` | Look up a hovered item in the wiki |
 | `J` | Search the auction house for a hovered item |
@@ -24,14 +27,14 @@ The embedded wiki and map require 64-bit Windows and the [Microsoft Edge WebView
 | `Left Ctrl` | Hold to show tooltip parts in toggled mode |
 | Unbound | Utility settings, next chat tab, previous chat tab |
 
-Rebind keys in `/eu settings` > **Key binds**, or Minecraft **Options > Controls > Key Binds > ExileUtilities**.
+Rebind keys in `/eu settings` > **General** > **Keys**, or Minecraft **Options > Controls > Key Binds > ExileUtilities**.
 
 ## Wiki and auction
 
 - Hover an inventory or container item or a supported `/unlocks` card and press **U**. Follow linked ingredients and click **Back** to revisit the recipe. Press Esc or click outside the panel to close it.
 - Press **F8** for the wiki home. Type part of a name after `/eu wiki`, select a suggestion with the arrow keys and use Tab to complete it. The bundled lookup index contains 900 items, 117 mobs and 5 boss guides. Use `mob:cod` to disambiguate the mob Cod.
 - Hover an item and press **J**, or use `/eu ah <item>`. The mod opens and fills the recognised server auction search. If the server menu asks for confirmation, check the filled name and press Search. Esc cancels a pending lookup.
-- Switch the wiki and auction keys for items on or off under **Item list** in `/eu settings`, and the F7 and F8 keys under **Map & wiki**.
+- Switch the wiki and auction keys for items on or off under **Item list** in `/eu settings`, and the F7 and F8 keys under **Website**.
 
 ## Items and crafting
 
@@ -109,19 +112,57 @@ Choose **Private note** or open **Player utilities > Player notebook**. Notes st
 
 ### Chat coordinates
 
-Right-click underlined coordinates to copy them, open your map there or save a temporary or permanent waypoint. Left-click also works with an empty chat input. X/Z-only locations can open on the map; when saving, enter a height (Y). Saving pins needs Xaero's Minimap or Charted. Opening the map needs Xaero's World Map or Charted. Copying works on its own.
+Right-click underlined coordinates to copy them, open your map there or save a temporary or permanent waypoint. Left-click also works with an empty chat input. X/Z-only locations can open on the map; when saving, enter a height (Y). Pins go to the map you use: the built-in one, Xaero's or Charted.
 
 In Charted, saved pins go into the **Exiles · Chat** group. In Xaero's they go into your current waypoint set using the closest Xaero's colour, and a temporary pin disappears when you reach it. Existing permanent pins at the same position are detected. Under **Map & navigation**, configure pin colour and horizontal distance display.
 
 ## Map and waypoints
 
-If the map or wiki appears only when you tab out of fullscreen, open **/eu settings > Map & wiki** and set **Fullscreen** to **Windowed**. Minecraft switches back to fullscreen when you close the page. **Keep** keeps your usual display mode.
+### The Exiles map (beta)
 
-The cyan **You** marker shows your own location on the embedded world map, with or without a map mod. The map centres near you when it opens. After panning away, select **Find me**. You can turn the marker off under **/eu settings > Map & wiki > My location on the map**.
+The map and minimap are new in 1.14.0 and still in beta. The whole world comes with the mod, so nothing needs to be explored first. Press **M** to open the map, or **N** when Xaero's World Map or Charted is installed.
 
-Press **F7** to search the world map; choose a marker for its details. With Xaero's Minimap or Charted installed, **Copy & navigate** copies the coordinates and immediately sets the destination, replacing the previous map destination. If both are installed, it is set in both. Without either, the button explains what to install.
+| Control | Action |
+| --- | --- |
+| Drag, mouse wheel | Move and zoom |
+| Drag with the right mouse button | Rotate, and tilt in 3D |
+| `V` | Switch between 3D and 2D |
+| `Space` | Centre on you |
+| Click the compass | Look north |
+| Click an icon | Show its details on the left |
+| Right-click the map | Set a waypoint there, save one, or copy the coordinates |
 
-**Direction arrow:** an arrow near the top of the screen, with the name and distance, leads you to your destination in Xaero's Minimap or Charted. It turns green when you face the right way. In Charted it follows whichever waypoint Charted is leading you to. Switch it on or off under **/eu settings > Waypoints**, or use **/eu cancel** to stop navigating.
+- **Search** finds places, mobs, items and ores. Click a drop or ore in the details to see every place that has it.
+- **Map Layers** shows or hides each kind of place. Right-click a layer to see only that one. **My crafts** shows the camps and merchants that have what your pinned crafts still need.
+- **Waypoints** at the top, or `/eu waypoints`, lists your destination, saved waypoints and last deaths. Edit or delete them there; **Undo** brings back what you deleted last.
+- **Areas** light up under your mouse when you zoom in, and while the details of a place are open. Click the map to close the details.
+- **Elder Mines** show their countdown on the map.
+
+Under **/eu settings > Map & minimap**:
+
+- **3D quality:** **High** is sharp while the map moves, and works the graphics card harder. **Low** is simpler while it moves. Standing still, both look the same.
+- **Near leaves:** see-through or solid trees close up in the 3D map.
+- **You are:** your head or an arrow as your marker.
+- **Shape, View, Turns with you, Coordinates, Places and Cave view** change the minimap. Zoom it with `[` and `]`, and move or resize it with **Place and size** or by dragging it in your inventory.
+- **Map to use** appears with Xaero's or Charted installed. They stay your map until you choose **ExileUtilities**, and then their minimap is hidden on Exiles. Other servers keep theirs.
+
+The map never shows other players.
+
+### Path line
+
+When you have a destination, a line on the ground shows a way on foot around walls, cliffs and deep drops. It also shows on the minimap and the map, including Xaero's and Charted. The mod remembers the ground you have been to and finds the way over it. Dashes on the map lead straight over places you have not visited yet; the line continues there once you get close. Switch **Path on ground** and **Path on maps** on or off under **/eu settings > Waypoints**.
+
+### Website map
+
+If the map or wiki appears only when you tab out of fullscreen, open **/eu settings > Website** and set **Fullscreen** to **Windowed**. Minecraft switches back to fullscreen when you close the page. **Keep** keeps your usual display mode.
+
+The cyan **You** marker shows your own location on the embedded world map, with or without a map mod. The map centres near you when it opens. After panning away, select **Find me**. You can turn the marker off under **/eu settings > Website > My location on the map**.
+
+Press **F7** to search the website map; choose a marker for its details. **Copy & navigate** copies the coordinates and immediately sets the destination, replacing the previous map destination.
+
+### Navigation
+
+**Direction arrow:** an arrow near the top of the screen, with the name and distance, leads you to your destination. It turns green when you face the right way. In Charted it follows whichever waypoint Charted is leading you to. Switch it on or off under **/eu settings > Waypoints**, or use **/eu cancel** to stop navigating.
 
 **Arriving:** a destination or temporary chat pin is removed for good when you come within 8 blocks of it. One that you set where you are standing stays until you leave and come back. If you are right above or below a destination, the label shows how far up or down it is.
 
@@ -157,7 +198,10 @@ Personal waypoints carry across Exiles lobbies by default. The **Waypoints** set
 | --- | --- |
 | `/eu settings` | Open utility settings |
 | `/eu cancel` | Cancel the current map destination |
-| `/eu map` | Open the searchable world map |
+| `/eu worldmap` | Open the Exiles map |
+| `/eu waypoints` | List, edit and remove your waypoints |
+| `/eu mine <name>` | Set an Elder Mine as your waypoint; Tab completes names |
+| `/eu map` | Open the website map |
 | `/eu wiki` | Open wiki home |
 | `/eu wiki <name>` | Find an item, mob or boss; Tab completes names |
 | `/eu ah <item>` | Search current auction listings; Tab completes items |
@@ -182,7 +226,7 @@ Ready-to-use examples:
 | --- | --- |
 | `/eu` | List countdowns and HUD settings |
 | `/eu position <corner>` | Set top-left, top-right, bottom-left or bottom-right |
-| `/eu position move` | Move and resize the timers and pinned crafts |
+| `/eu position move` | Move and resize the timers, pinned crafts and minimap |
 | `/eu warning <minutes>` | Set lead time from 0–300 minutes (default 30; 0 shows only open windows) |
 | `/eu warning always` | Show count-downs throughout the cycle |
 | `/eu addtimer <name> <time>` | Create a repeating delay or UK clock-time timer |

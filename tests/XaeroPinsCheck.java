@@ -39,7 +39,7 @@ public final class XaeroPinsCheck {
         var world = world();
         var all = Places.categories().stream().map(Places::layer).toList();
         expect(XaeroPins.sync(world, all), true);
-        expect(saved(world).size(), 336);
+        expect(saved(world).size(), Places.ALL.size());
         expect(world.getSetCount(), Places.GROUPS.size() + 1);
         expect(world.getWaypointSet(MinimapWorld.DEFAULT_SET).isEmpty(), true);
         expect(world.getCurrentWaypointSetId(), MinimapWorld.DEFAULT_SET);
@@ -67,7 +67,7 @@ public final class XaeroPinsCheck {
         expect(pins(world, "mines"), List.of(own));
         expect(XaeroPins.sync(world, some), false);
         expect(XaeroPins.sync(world, all), true);
-        expect(saved(world).size(), 337);
+        expect(saved(world).size(), Places.ALL.size() + 1);
 
         var grotto = Places.ALL.stream().filter(p -> p.name().equals("Lakeside Grotto")).findFirst().orElseThrow();
         own.setVisibility(WaypointVisibilityType.GLOBAL);
@@ -135,6 +135,12 @@ public final class XaeroPinsCheck {
         expect(target.getVisibility(), WaypointVisibilityType.GLOBAL);
         XaeroPins.replaceDestination(loaded, XaeroPins.MAP_TARGET, XaeroPins.destination("After restart", 1, 1, 1, WaypointColor.YELLOW, XaeroPins.MAP_TARGET));
         expect(saved(loaded).stream().filter(w -> XaeroPins.MAP_TARGET.equals(w.getInitials())).count(), 1L);
+        // Our own map takes over. Only what this mod made as a destination goes.
+        int all = saved(loaded).size();
+        expect(XaeroPins.forgetDestination(loaded), true);
+        expect(saved(loaded).size(), all - 2);
+        expect(saved(loaded).stream().anyMatch(w -> w.getName().equals("Mine")) && saved(loaded).stream().anyMatch(w -> w.getName().equals("My base")), true);
+        expect(XaeroPins.forgetDestination(loaded), false);
     }
 
     private static void guide() throws Exception {

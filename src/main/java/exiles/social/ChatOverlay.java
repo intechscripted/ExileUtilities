@@ -169,7 +169,6 @@ public final class ChatOverlay {
     }
     static void report(String s){if(!s.isEmpty())SocialChat.status(s);}
     private void pin(ChatScreen s,ChatFacts.Point p,boolean permanent){
-        if(!MapSupport.available()){report(MapSupport.REQUIRED);return;}
         String[] input={"Chat "+p.x()+", "+p.z(),p.y()==null?"":p.y().toString()};
         mc.gui.setScreen(new SocialScreen(s,permanent?"Permanent waypoint":"Temporary waypoint",v->{
             v.field("Name",()->input[0],n->input[0]=n);v.field("Height (Y)",()->input[1],n->input[1]=n);

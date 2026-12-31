@@ -1,8 +1,12 @@
 # ExileUtilities
 
-ExileUtilities is an open-source, client-side Fabric mod for MineBounds Exiles. Look up items and auction listings without leaving Minecraft, find out where loot drops, organise chat, track timed events and navigate the world.
+ExileUtilities is an open-source, client-side Fabric mod for MineBounds Exiles. Look up items and auction listings without leaving Minecraft, find out where loot drops, organise chat, track timed events and find your way with a built-in 3D map of the whole Exiles world.
 
 **Minecraft 26.4.1** · **Fabric** · **MIT-licensed code**
+
+![The new 3D map of the Exiles world (beta).](docs/previews/map-whole.jpg)
+
+**New in 1.14.0:** a [3D and 2D map with a minimap (beta)](#exiles-map-and-minimap-beta), a [path line](#path-line) that leads you to your waypoint, waypoints before a mine opens, and settings that follow you to a new install.
 
 [![Mod JAR downloads](https://raw.githubusercontent.com/intechscripted/ExileUtilities/download-stats/downloads.svg "Mod JAR downloads across published releases; refreshed hourly")](https://github.com/intechscripted/ExileUtilities/releases)
 
@@ -10,14 +14,47 @@ ExileUtilities is an open-source, client-side Fabric mod for MineBounds Exiles. 
 
 ## Installation
 
-1. Download **ExileUtilities-1.13.2.jar** from [Releases](https://github.com/intechscripted/ExileUtilities/releases) under **Assets**. The SHA-256 checksum is attached alongside the download.
+1. Download **ExileUtilities-1.14.0.jar** from [Releases](https://github.com/intechscripted/ExileUtilities/releases) under **Assets**. The SHA-256 checksum is attached alongside the download.
 2. Install Minecraft **26.4.1**, Java **25+**, Fabric Loader **0.20.1+** and Fabric API for Minecraft 26.4.1.
 3. Close Minecraft, remove the previous ExileUtilities JAR (and any separate Exiles shared-waypoints helper) from your instance's `mods` folder, and place the new JAR there.
 4. Launch Fabric, press **Join MineBounds Exiles** on the title screen and type `/eu settings`.
 
-> **Windows requirement:** The embedded wiki and map display live MineBounds pages through the bundled [page host](src/main/java/exiles/pagehost). These views require 64-bit Windows and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/consumer/). The JAR includes Microsoft's signed WebView2 loader and no other Windows program. See the [requirements and troubleshooting notes](BUILDING.md). 
+> **Windows requirement:** The embedded wiki and website map display live MineBounds pages through the bundled [page host](src/main/java/exiles/pagehost). These views require 64-bit Windows and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/consumer/). The JAR includes Microsoft's signed WebView2 loader and no other Windows program. See the [requirements and troubleshooting notes](BUILDING.md). 
 
 ## Features
+
+### Exiles map and minimap (beta)
+
+The whole Exiles world is built into the mod, so there is nothing to explore first and no other map mod to install. Press **M** to open it, or **N** when Xaero's World Map or Charted is installed. Look at the world in **3D or 2D**: move and zoom it like any map, and drag with the right mouse button to rotate and tilt it.
+
+> **Beta:** the map and minimap are new in 1.14.0. Please [report](https://github.com/intechscripted/ExileUtilities/issues) anything that looks wrong or runs slowly.
+
+![Rotating and tilting Wardenfall in the 3D map.](docs/previews/map-3d.gif)
+
+- **Areas light up.** Zoom in and the area under your mouse is highlighted. Open a place and its area is highlighted too.
+- **Every place has details.** Click an icon for its drops, ores, shop items or flight routes, then choose **Set waypoint**. Click an item to see everywhere it comes from.
+- **Search and layers.** Search for places, mobs, items and ores. **Map Layers** shows or hides each kind of place, and **My crafts** shows where to get what your pinned crafts still need.
+- **Mine countdowns.** Each Elder Mine shows on the map when it opens or closes.
+- **Your waypoints.** Right-click the map to save one. **Waypoints** at the top lists them all, so you can edit or remove them. The places where you last died are saved as well.
+- **Minimap.** Choose round or square, 3D or 2D, whether it turns with you, and an arrow or your head as the marker. Drag it anywhere and resize it like the timers.
+
+![Clicking a place on the map to see its details and set a waypoint.](docs/previews/map-areas.gif)
+
+If the 3D map makes your graphics card work too hard, set **3D quality** to **Low** in **/eu settings > Map & minimap**. It looks the same standing still and simpler while it moves. Close up, trees turn see-through; **Near leaves** switches that off.
+
+| 2D map | Minimap and timers |
+| --- | --- |
+| ![Wardenfall in the 2D map.](docs/previews/map-2d.jpg) | ![The minimap with the path line, above the mine timers.](docs/previews/minimap.png) |
+
+**Already use Xaero's or Charted?** They stay your map. Switch with **Map to use** in **/eu settings > Map & minimap**; your destination comes along.
+
+### Path line
+
+Set a waypoint and a line on the ground shows a way you can walk, around walls, cliffs and deep drops instead of straight through them. It also shows on the minimap and the map. The line knows the ground you have already been to; dashes on the map cross places you have not visited yet, and the way fills in as you go. An arrow and a beam of light mark the destination too.
+
+It works with the built-in map, Xaero's and Charted. Switch **Path on ground**, **Path on maps**, **Arrow** and **Beam** on or off in **/eu settings > Waypoints**.
+
+![The path line on the ground, with the arrow and beam at the destination.](docs/previews/path-line.gif)
 
 ### Wiki lookup
 
@@ -73,17 +110,17 @@ Right-click a player head or display name in chat, even while composing a messag
 
 ### Clickable chat coordinates
 
-Right-click detected coordinates to copy them, open the location on your map, or create temporary and permanent waypoints. Left-click also works when the chat input is empty. Copying works on its own. Creating pins needs Xaero's Minimap or Charted, and opening the map needs Xaero's World Map or Charted.
+Right-click detected coordinates to copy them, open the location on your map, or create temporary and permanent waypoints. Left-click also works when the chat input is empty. Copying works on its own. Pins and the map work with the built-in map, Xaero's or Charted.
 
 ![Coordinate context menu with unrelated chat background removed.](docs/previews/chat-coordinate-menu.png)
 
-### World map and navigation
+### Website map
 
-A live cyan **You** marker shows your own location on the Exiles overworld map, with or without a map mod. The map centres near you on opening. Select **Find me** to recenter after panning, or switch **My location on the map** in **Map & wiki** settings.
+Press **F7** for the live map of the MineBounds website. A live cyan **You** marker shows your own location on the Exiles overworld map, with or without a map mod. The map centres near you on opening. Select **Find me** to recenter after panning, or switch **My location on the map** in the **Website** settings.
 
-**Fullscreen troubleshooting:** If the map or wiki appears only when you tab out, open **/eu settings > Map & wiki** and set **Fullscreen** to **Windowed**. Minecraft switches back to fullscreen when you close the page. **Keep** keeps your usual display mode.
+**Fullscreen troubleshooting:** If the map or wiki appears only when you tab out, open **/eu settings > Website** and set **Fullscreen** to **Windowed**. Minecraft switches back to fullscreen when you close the page. **Keep** keeps your usual display mode.
 
-Press **F7** to search the live world map and choose a marker for more information. With Xaero's Minimap or Charted installed, **Copy & navigate** sets the destination in one click, and an on-screen arrow leads you there.
+Choose a marker for more information. **Copy & navigate** sets the destination in one click, and an on-screen arrow leads you there.
 
 ![Open a map marker, choose Copy & navigate in Charted and follow the waypoint beam.](docs/previews/world-map.gif)
 
@@ -95,7 +132,7 @@ Press **F7** to search the live world map and choose a marker for more informati
 
 ### Event and custom timers
 
-Track when all six Elder Mines open and close directly on your HUD: Lakeside Grotto, Oceanic Cavern, Lair of Anubis, Magma Chamber, Warden's Sanctum and Depths of Despair. Show only the ones you want, move and resize the timers, choose the lead time, or create custom repeating timers. For example:
+Track when all six Elder Mines open and close directly on your HUD: Lakeside Grotto, Oceanic Cavern, Lair of Anubis, Magma Chamber, Warden's Sanctum and Depths of Despair. Show only the ones you want, move and resize the timers, choose the lead time, or create custom repeating timers. A slider sets how long before a mine opens it becomes your waypoint, from 1 minute to 1 hour. For example:
 
 ```text
 /eu addtimer Boost 45m
@@ -111,7 +148,7 @@ Press **Join MineBounds Exiles** on the title screen to connect straight away. W
 
 ### Settings
 
-Everything is accessible from **/eu settings**. Pick a section on the left: mine timers, custom timers, item list, item tooltips, pinned crafts, map & wiki, waypoints, general, chat & players, or key binds.
+Everything is accessible from **/eu settings**. Pick a section on the left: mine timers, custom timers, item list, item tooltips, pinned crafts, map & minimap, waypoints, website, general, or chat & players. Your settings and waypoints are remembered on your computer, so a new instance or modpack with ExileUtilities starts with them. Switch **Remember for new installs** off under **General** if you do not want that.
 
 ![The settings screen with its sections on the left.](docs/previews/settings.png)
 
@@ -122,10 +159,16 @@ Everything is accessible from **/eu settings**. Pick a section on the left: mine
 | **U** | Wiki lookup for hovered item |
 | **J** | Auction lookup for hovered item |
 | **R** | Show the recipe of the hovered item |
-| **F7** | Open world map |
+| **M** | Open the Exiles map (**N** with Xaero's World Map or Charted) |
+| **B** | Save a waypoint where you stand (unbound with another map mod) |
+| **[** / **]** | Zoom the minimap out or in |
+| **F7** | Open the website map |
 | **F8** | Open wiki |
 | `Left Ctrl` | Hold to show tooltip parts in toggled mode |
 | `/eu settings` | Mod settings |
+| `/eu waypoints` | List, edit and remove your waypoints |
+| `/eu mine <name>` | Set an Elder Mine as your waypoint |
+| `/eu cancel` | Stop navigating |
 | `/eu wiki <name>` | Search the wiki |
 | `/eu ah <item>` | Search the auction house |
 | `/eu craft <item>` | Pin or unpin a craft |

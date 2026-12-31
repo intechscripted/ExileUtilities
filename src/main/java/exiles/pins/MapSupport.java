@@ -1,15 +1,17 @@
 package exiles.pins;
 
+import exiles.map.MapBook;
+import exiles.map.MapScreen;
+import exiles.pages.MineBoundsWorld;
 import exiles.timers.Settings;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 
-/** Sends waypoints to every supported map mod that is installed. */
+/** One way in for every part of the mod that sets a waypoint or opens a map. It works alone and with every supported map mod. */
 public final class MapSupport {
-    public static final String REQUIRED = "Install Charted 0.4.2+26.4 or Xaero's Minimap to set a waypoint.";
-    private static final String MAP_REQUIRED = "Install Charted 0.4.2+26.4 or Xaero's World Map to open the map here.";
+    private static final String TURNED_OFF = "Enable waypoints in /eu settings.", MAP_OFF = "Turn on the map in /eu settings.";
 
     record Destination(String name, int x, int y, int z) {
         static Destination parse(String payload) {
@@ -28,51 +30,92 @@ public final class MapSupport {
 
     private MapSupport() {}
 
-    public static boolean available() {
-        return ChartedSupport.available() || XaeroSupport.available();
+    /** Another map mod that can take the place of our map. */
+    public static boolean others() { return ChartedSupport.available() || XaeroSupport.available() || XaeroSupport.mapAvailable(); }
+    /** One that has its own full map, which opens with M. */
+    public static boolean worldMap() { return ChartedSupport.available() || XaeroSupport.mapAvailable(); }
+    /** Whether our map is the one in use. Next to another map mod the player chooses between the two. */
+    public static boolean own() { return !Settings.active.enabled(Settings.Feature.OTHER_MAP) && others() || Settings.active.enabled(Settings.Feature.OWN_MAP) && !others(); }
+    /** Whether our map stands in for the other mod's right now. Other servers keep theirs. */
+    public static boolean replaces() { return own() && others() && MineBoundsWorld.onServer(); }
+    public static boolean charted() { return ChartedSupport.available() && !own(); }
+    public static boolean xaero() { return XaeroSupport.available() && !own(); }
+    /** For the settings. */
+    public static String othersName() { return !ChartedSupport.available() ? "Xaero's" : XaeroSupport.available() || XaeroSupport.mapAvailable() ? "Other mods" : "Charted"; }
+
+    /** Changes between our map and the other mod's. The destination comes along. */
+    public static void switchMap() throws IOException {
+        var target = DestinationGuide.current();
+        MapBook.destination(null);
+        if (ChartedSupport.available()) MapPins.forgetDestination();
+        if (XaeroSupport.available()) XaeroSupport.forgetDestination();
+        Settings.active.toggle(Settings.Feature.OTHER_MAP).save();
+        reloadImport();
+        if (target != null) lead(target.name(), target.x(), target.y(), target.z());
     }
 
     /** The value the embedded map uses to label its waypoint button. */
     public static String installed() {
-        boolean charted = ChartedSupport.available(), xaero = XaeroSupport.available();
-        return charted && xaero ? "both" : charted ? "charted" : xaero ? "xaero" : "none";
+        boolean charted = charted(), xaero = xaero();
+        return charted && xaero ? "both" : charted ? "charted" : xaero ? "xaero" : "own";
     }
 
+    /** Takes the coordinates and the name from a page or a list, and copies the coordinates as well. */
     public static String select(String payload) {
-        if (!available()) return REQUIRED;
-        if (!Settings.active.enabled(Settings.Feature.NAVIGATE)) return "Enable map navigation in /eu settings.";
         var target = Destination.parse(payload);
-        var errors = new ArrayList<String>();
-        if (ChartedSupport.available()) errors.add(MapPins.select(target));
-        if (XaeroSupport.available()) errors.add(XaeroSupport.select(target));
-        if (!errors.contains("")) return errors.getFirst();
+        String error = lead(target);
+        if (!error.isEmpty()) return error;
         Minecraft.getInstance().keyboardHandler.setClipboard(target.x() + " " + target.y() + " " + target.z());
         return "Copied coordinates and set destination: " + target.name();
     }
+    /** Makes this place the destination. Returns an empty string on success. */
+    public static String lead(String name, int x, int y, int z) { return lead(new Destination(name, x, y, z)); }
+    private static String lead(Destination target) {
+        if (!Settings.active.enabled(Settings.Feature.NAVIGATE)) return TURNED_OFF;
+        if (!MineBoundsWorld.onServer()) return "Join Exiles to set a destination.";
+        boolean taken = charted() && MapPins.select(target).isEmpty();
+        taken |= xaero() && XaeroSupport.select(target).isEmpty();
+        // Our own only steps in where no other map mod keeps it, so that there is never a second one.
+        MapBook.destination(taken ? null : new MapBook.Point(target.name(), target.x(), target.y(), target.z(), 0xFFD36B, false));
+        return "";
+    }
 
-    /** Returns a message starting with "Saved " when at least one map mod accepted the waypoint. */
+    /** Returns a message starting with "Saved " when the waypoint was accepted. */
     public static String chat(String name, int x, int y, int z, int color, boolean permanent) {
-        if (!available()) return REQUIRED;
-        if (!Settings.active.enabled(Settings.Feature.NAVIGATE)) return "Enable map navigation in settings.";
+        if (!Settings.active.enabled(Settings.Feature.NAVIGATE)) return TURNED_OFF;
         if (name.isBlank() || name.length() > 80 || name.codePoints().anyMatch(Character::isISOControl)) return "Enter a short waypoint name.";
+        if (!MineBoundsWorld.onServer()) return "Join Exiles to save a waypoint.";
         var errors = new ArrayList<String>();
-        if (ChartedSupport.available()) errors.add(MapPins.chat(name, x, y, z, color, permanent));
-        if (XaeroSupport.available()) errors.add(XaeroSupport.chat(name, x, y, z, color, permanent));
+        if (charted()) errors.add(MapPins.chat(name, x, y, z, color, permanent));
+        if (xaero()) errors.add(XaeroSupport.chat(name, x, y, z, color, permanent));
+        var point = new MapBook.Point(name, x, y, z, color & 0xFFFFFF, false);
+        if (permanent) errors.add(MapBook.add(point));
+        else {
+            MapBook.destination(errors.contains("") ? null : point);
+            errors.add("");
+        }
         return errors.contains("") ? "Saved " + name : errors.getFirst();
     }
 
-    /** Cancels the current destination in every map mod. Returns an empty string on success. */
+    /** Cancels the current destination. Returns an empty string on success. */
     public static String cancel() {
-        if (!available()) return REQUIRED;
         var errors = new ArrayList<String>();
-        if (ChartedSupport.available()) errors.add(MapPins.cancel());
-        if (XaeroSupport.available()) errors.add(XaeroSupport.cancel());
-        return errors.contains("") ? "" : errors.getFirst();
+        if (MapBook.destination() != null) {
+            MapBook.destination(null);
+            errors.add("");
+        }
+        if (charted()) errors.add(MapPins.cancel());
+        if (xaero()) errors.add(XaeroSupport.cancel());
+        return errors.contains("") ? "" : errors.isEmpty() ? "There is no destination to cancel." : errors.getFirst();
     }
 
-    /** Opens the first map that is ready. An empty result means that it opened. */
+    /** Opens the map at this place. An empty result means that it opened. */
     public static String open(int x, int z) {
-        String error = MAP_REQUIRED;
+        if (own()) {
+            MapScreen.open(x, z);
+            return "";
+        }
+        String error = others() ? "Install Xaero's World Map, or choose the ExileUtilities map in /eu settings." : MAP_OFF;
         if (ChartedSupport.available()) {
             error = MapPins.open(x, z);
             if (error.isEmpty()) return error;
@@ -80,9 +123,21 @@ public final class MapSupport {
         return XaeroSupport.mapAvailable() ? XaeroSupport.open(x, z) : error;
     }
 
+    /** For the map key and the command. */
+    public static void openMap() {
+        var mc = Minecraft.getInstance();
+        if (own()) { MapScreen.open(); return; }
+        // The chat closes after a command.
+        mc.schedule(() -> {
+            if (mc.player == null) return;
+            String error = MineBoundsWorld.onServer() ? open(mc.player.getBlockX(), mc.player.getBlockZ()) : "Join Exiles to open its map.";
+            if (!error.isEmpty()) mc.player.sendSystemMessage(net.minecraft.network.chat.Component.literal(error));
+        });
+    }
+
     public static List<String> categories() { return Places.categories(); }
 
-    /** Null while the map mod is still loading. */
+    /** Whether another map mod shows this group. Null while that mod is still loading. */
     public static Boolean categoryVisible(String name) {
         if (ChartedSupport.available()) {
             Boolean visible = MapPins.categoryVisible(name);

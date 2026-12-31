@@ -3,20 +3,16 @@ package exiles.paths;
 import exiles.pages.MineBoundsWorld;
 import exiles.pins.DestinationGuide;
 import exiles.timers.Settings;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 /** Keeps a walkable way to the current destination up to date. */
 public final class PathGuide {
@@ -30,12 +26,9 @@ public final class PathGuide {
     private static ExecutorService worker;
     private static ClientLevel level;
     private static GroundBook book;
-    /** Loaded chunks that were read since they arrived. */
-    private static final LongOpenHashSet fresh = new LongOpenHashSet();
-    /** Loaded chunks where a block changed since then. */
-    private static final LongOpenHashSet changed = new LongOpenHashSet();
-    private static boolean unread, newGround, waiting;
-    private static int chunkX, chunkZ, ticks, askedAt, astray, rest;
+    private static final ChunkReader reader = new ChunkReader();
+    private static boolean newGround, waiting;
+    private static int ticks, askedAt, astray, rest;
     private static double askedX, askedZ;
     private static DestinationGuide.Target target;
     private static volatile Answer answer;
@@ -47,9 +40,6 @@ public final class PathGuide {
 
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(PathGuide::tick);
-        // A chunk may also arrive again with other blocks.
-        ClientChunkEvents.CHUNK_LOAD.register((world, chunk) -> { if (world == level) { fresh.remove(Route.chunk(chunk.getPos().x(), chunk.getPos().z())); unread = true; } });
-        ClientChunkEvents.CHUNK_UNLOAD.register((world, chunk) -> { if (world == level) fresh.remove(Route.chunk(chunk.getPos().x(), chunk.getPos().z())); });
         LevelRenderEvents.COLLECT_SUBMITS.register(PathLine::submit);
         ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
             leave();
@@ -65,9 +55,6 @@ public final class PathGuide {
     /** Null when there is nothing to show on a map. */
     static Shape shape() { return Settings.active.enabled(Settings.Feature.PATH_MAP) ? shape : null; }
 
-    /** The server changed a block. */
-    public static void blockChanged(ClientLevel world, int x, int z) { if (world == level) changed.add(Route.chunk(x >> 4, z >> 4)); }
-
     private static ExecutorService worker() {
         if (worker == null) worker = Executors.newSingleThreadExecutor(task -> {
             var thread = new Thread(task, "ExileUtilities paths");
@@ -82,8 +69,7 @@ public final class PathGuide {
         if (book != null) worker().execute(book::save);
         level = null;
         book = null;
-        fresh.clear();
-        changed.clear();
+        reader.start(null);
         clear(null);
     }
     private static void clear(DestinationGuide.Target next) {
@@ -108,20 +94,14 @@ public final class PathGuide {
             level = mc.level;
             String place = level.dimension().identifier().toString().replaceAll("[^a-z0-9_.-]", "_");
             book = new GroundBook(FabricLoader.getInstance().getGameDir().resolve("exileutilities/ground").resolve(place), level.getMinY());
-            unread = true;
-        }
-        // At most once a second, however many blocks change.
-        if (ticks % 20 == 0 && !changed.isEmpty()) {
-            fresh.removeAll(changed);
-            changed.clear();
-            unread = true;
+            reader.start(level);
         }
         if (ticks % SAVE_EVERY == 0) worker().execute(book::save);
 
         var next = DestinationGuide.current();
         if (next == null ? target != null : !next.samePlace(target)) clear(next);
         else target = next;
-        readGround(mc, target == null || route != null ? QUICK : BUSY);
+        reader.read(mc, target == null || route != null ? QUICK : BUSY, Integer.MAX_VALUE, PathGuide::readGround);
         if (target == null) return;
 
         var found = answer;
@@ -184,29 +164,11 @@ public final class PathGuide {
         });
     }
 
-    /** Reads loaded chunks that are new, nearest first. */
-    private static void readGround(Minecraft mc, long time) {
-        int cx = mc.player.getBlockX() >> 4, cz = mc.player.getBlockZ() >> 4;
-        if (cx != chunkX || cz != chunkZ) { chunkX = cx; chunkZ = cz; unread = true; }
-        if (!unread) return;
-        long end = System.nanoTime() + time;
-        int range = mc.options.getEffectiveRenderDistance() + 2;
-        for (int r = 0; r <= range; r++)
-            for (int dz = -r; dz <= r; dz++)
-                for (int dx = -r; dx <= r; dx += Math.abs(dz) == r ? 1 : Math.max(1, 2 * r)) {
-                    long key = Route.chunk(cx + dx, cz + dz);
-                    if (fresh.contains(key)) continue;
-                    var chunk = loaded(cx + dx, cz + dz);
-                    if (chunk == null) continue;
-                    fresh.add(key);
-                    // A search that runs right now may have read the old ground.
-                    if (book.put(cx + dx, cz + dz, GroundScan.scan(chunk))) newGround |= waiting || route == null || route.end != PathFinder.End.ARRIVES || route.crosses(key);
-                    if (System.nanoTime() > end) return;
-                }
-        unread = false;
+    private static void readGround(LevelChunk chunk) {
+        int cx = chunk.getPos().x(), cz = chunk.getPos().z();
+        // A search that runs right now may have read the old ground.
+        if (book.put(cx, cz, GroundScan.scan(chunk))) newGround |= waiting || route == null || route.end != PathFinder.End.ARRIVES || route.crosses(Route.chunk(cx, cz));
     }
-    private static LevelChunk loaded(int cx, int cz) { return level.getChunkSource().getChunk(cx, cz, ChunkStatus.FULL, false); }
-
     private static Shape shape(Minecraft mc) {
         int from = 0, corners = 0;
         if (route != null) {

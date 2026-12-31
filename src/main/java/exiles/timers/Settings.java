@@ -18,9 +18,9 @@ public record Settings(String corner, int warning, Set<Feature> disabled, TimerP
             return new Reconnect("true".equals(on), wait);
         }
     }
-    public enum Feature { HUD, GROTTO, OCEANIC, ANUBIS, MAGMA, SANCTUM, DESPAIR, ITEM_BROWSER, BROWSER_IN_MENUS, CRAFT_HUD, CRAFT_NAMES, JOIN_BUTTON, MAP_KEY, WIKI_KEY, ITEM_KEY, AH_KEY, PIN_IMPORT, NAVIGATE, SHARED_BOOK, MAP_LOCATION, KEEP_PAGE_FULLSCREEN, GUIDE_ARROW, GUIDE_BEAM, PATH_GROUND, PATH_MAP,
+    public enum Feature { HUD, GROTTO, OCEANIC, ANUBIS, MAGMA, SANCTUM, DESPAIR, ITEM_BROWSER, BROWSER_IN_MENUS, CRAFT_HUD, CRAFT_NAMES, JOIN_BUTTON, MAP_KEY, WIKI_KEY, ITEM_KEY, AH_KEY, PIN_IMPORT, NAVIGATE, SHARED_BOOK, MAP_LOCATION, KEEP_PAGE_FULLSCREEN, GUIDE_ARROW, GUIDE_BEAM, PATH_GROUND, PATH_MAP, OWN_MAP, OTHER_MAP, MAP_CAVES, KEEP_SETTINGS,
         // Pin categories in Xaero's Minimap. Charted keeps its own in the waypoint book.
-        XAERO_MINES, XAERO_SPECIAL, XAERO_HOSTILE, XAERO_SAFE, XAERO_BOSS, XAERO_NPC, XAERO_FLIGHT, XAERO_PORTAL, XAERO_SPAWN }
+        XAERO_MINES, XAERO_SPECIAL, XAERO_HOSTILE, XAERO_SAFE, XAERO_BOSS, XAERO_NPC, XAERO_FLIGHT, XAERO_PORTAL, XAERO_SPAWN, XAERO_CRAFTING, XAERO_CAMPFIRE }
     public Settings { disabled=Set.copyOf(disabled); }
     public boolean enabled(Feature f){return !disabled.contains(f);}
     public Settings withCorner(String value){return new Settings(value,warning,disabled,null,size,card,reconnect);}

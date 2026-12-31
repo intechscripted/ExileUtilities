@@ -96,7 +96,24 @@ public final class ItemBook {
 
     private ItemBook() {}
     private static int number(JsonObject o, String key) { return o.has(key) ? o.get(key).getAsInt() : 0; }
-    static String name(String id) { var item = ITEMS.get(id); return item == null ? id : item.name(); }
+    /** Something a merchant sells, with its price as text. */
+    public record Ware(String id, String price) {}
+    private static final Map<String, List<Ware>> STOCK = new HashMap<>();
+    private static final Map<String, String> BY_NAME = new HashMap<>();
+    static {
+        for (var item : SORTED) {
+            BY_NAME.putIfAbsent(item.name().toLowerCase(Locale.ROOT), item.id());
+            for (var offer : SHOPS.getOrDefault(item.id(), List.of()))
+                STOCK.computeIfAbsent(offer.merchant().toLowerCase(Locale.ROOT), k -> new ArrayList<>()).add(new Ware(item.id(), offer.text()));
+        }
+    }
+    public static List<Ware> stock(String merchant) { return STOCK.getOrDefault(merchant.toLowerCase(Locale.ROOT), List.of()); }
+    public static List<String> sellers(String id) { return SHOPS.getOrDefault(id, List.of()).stream().map(Offer::merchant).toList(); }
+    /** Null when the wiki has no item with this name. */
+    public static String idOf(String name) { return BY_NAME.get(name.toLowerCase(Locale.ROOT)); }
+    public static String rarityName(int rarity) { return RARITIES[Math.clamp(rarity, 0, 4)]; }
+    public static int rarityColor(int rarity) { return COLORS[Math.clamp(rarity, 0, 4)]; }
+    public static String name(String id) { var item = ITEMS.get(id); return item == null ? id : item.name(); }
 
     /** The wiki id of an item in the game, or null when it is not an Exiles item. */
     static String of(ItemStack stack) {
@@ -134,7 +151,7 @@ public final class ItemBook {
     private static boolean has(String text, String part) { return text.toLowerCase(Locale.ROOT).contains(part); }
 
     /** Draws the icon from the server's resource pack, or the first letter while the pack is not loaded. */
-    static void icon(GuiGraphicsExtractor g, String id, int x, int y) {
+    public static void icon(GuiGraphicsExtractor g, String id, int x, int y) {
         var item = ITEMS.get(id);
         if (item == null) return;
         var mc = Minecraft.getInstance();

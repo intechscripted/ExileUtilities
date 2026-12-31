@@ -1,7 +1,11 @@
 package exiles.pins;
 
+import exiles.map.MapBook;
+import exiles.pages.MineBoundsWorld;
 import exiles.timers.Settings;
+import java.util.ArrayList;
 import java.util.List;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
@@ -12,8 +16,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
 
-/** An on-screen arrow for destinations in either map mod, and a beacon beam for Xaero's, which has none. */
+/** An on-screen arrow for the destination, and a beacon beam except in Charted, which has its own. */
 public final class DestinationGuide {
     /** The colour is opaque ARGB. */
     public record Target(String name, int x, int y, int z, int color) {
@@ -27,13 +32,34 @@ public final class DestinationGuide {
     /** The waypoint that Charted is leading to. The arrow prefers it. */
     private static Target charted;
 
+    private static final Arrival ARRIVAL = new Arrival();
+    /** The destination that only this mod keeps, or null. */
+    private static Target own;
+
     private DestinationGuide() {}
 
-    static void register() { LevelRenderEvents.COLLECT_SUBMITS.register(DestinationGuide::beams); }
+    public static void register() {
+        LevelRenderEvents.COLLECT_SUBMITS.register(DestinationGuide::beams);
+        ClientTickEvents.END_CLIENT_TICK.register(DestinationGuide::tick);
+    }
+    private static void tick(Minecraft mc) {
+        var point = MapBook.destination();
+        if (point == null || mc.player == null || mc.level == null || !MineBoundsWorld.onServer() || mc.level.dimension() != Level.OVERWORLD || MineBoundsWorld.lobby(mc.level)) {
+            own = null;
+            return;
+        }
+        if (own == null || !own.name().equals(point.name()) || own.x() != point.x() || own.y() != point.y() || own.z() != point.z())
+            own = new Target(point.name(), point.x(), point.y(), point.z(), 0xFF000000 | point.color());
+        ARRIVAL.keep(List.of(own));
+        if (!ARRIVAL.reached(own, own.x() + 0.5 - mc.player.getX(), own.y() - mc.player.getY(), own.z() + 0.5 - mc.player.getZ())) return;
+        MapBook.destination(null);
+        arrived(own.name());
+        own = null;
+    }
     static void show(List<Target> next) { targets = next; }
     static void showCharted(Target next) { charted = next; }
     /** The destination that the arrow and the path lead to, or null. */
-    public static Target current() { return charted != null ? charted : targets.isEmpty() ? null : targets.getFirst(); }
+    public static Target current() { return own != null ? own : charted != null ? charted : targets.isEmpty() ? null : targets.getFirst(); }
     static void arrived(String name) {
         var player = Minecraft.getInstance().player;
         if (player != null) player.sendOverlayMessage(Component.literal("Arrived at " + name));
@@ -45,13 +71,15 @@ public final class DestinationGuide {
 
     private static void beams(LevelSubmitContext context) {
         var mc = Minecraft.getInstance();
-        if (targets.isEmpty() || !active(mc, Settings.Feature.GUIDE_BEAM)) return;
+        if (targets.isEmpty() && own == null || !active(mc, Settings.Feature.GUIDE_BEAM)) return;
+        var lit = new ArrayList<>(targets);
+        if (own != null) lit.add(own);
         var state = context.levelState();
         var camera = state.cameraRenderState.pos;
         double limit = Math.max(32, mc.options.getEffectiveRenderDistance() * 16 * 0.6);
         float time = Math.floorMod(state.gameTime, 40) + state.worldPartialTicks;
         var pose = context.poseStack();
-        for (var target : targets) {
+        for (var target : lit) {
             // Charted draws its own beam there.
             if (charted != null && charted.x() == target.x() && charted.z() == target.z()) continue;
             double dx = target.x() + 0.5 - camera.x, dz = target.z() + 0.5 - camera.z, distance = Math.hypot(dx, dz);

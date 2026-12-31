@@ -12,8 +12,11 @@ public final class TimerCommands implements ClientModInitializer {
     public void onInitializeClient() {
         exiles.pins.ChartedSupport.verifyCompatibility();
         exiles.pins.XaeroSupport.register();
+        exiles.pins.DestinationGuide.register();
         exiles.paths.PathGuide.register();
+        exiles.map.Surveyor.register();
         exiles.pages.PageScreen.register();
+        KeptSettings.register();
         ClientCommandRegistrationCallback.EVENT.register((dispatcher,context)->registerCommands(dispatcher));
     }
     static void registerCommands(com.mojang.brigadier.CommandDispatcher<FabricClientCommandSource> dispatcher){
@@ -53,6 +56,11 @@ public final class TimerCommands implements ClientModInitializer {
             c.getSource().sendFeedback(Component.literal("Destination cancelled."));
             return 1;
         }));
+        root.then(literal("worldmap").executes(c->{exiles.pins.MapSupport.openMap();return 1;}));
+        root.then(literal("waypoints").executes(c->{exiles.map.MapScreen.showWaypoints();return 1;}));
+        root.then(literal("mine").then(argument("name",com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                .suggests((ctx,b)->{for(var mine:Schedule.MINES)if(mine.name().toLowerCase(java.util.Locale.ROOT).startsWith(b.getRemainingLowerCase()))b.suggest(mine.name());return b.buildFuture();})
+                .executes(c->{c.getSource().sendFeedback(Component.literal(exiles.map.MineAlarm.lead(c.getArgument("name",String.class).strip())));return 1;})));
         root.then(literal("settings").executes(c->{exiles.pages.PageScreen.openSettings();return 1;}));
         var position = literal("position");
         for (String corner : Settings.CORNERS)

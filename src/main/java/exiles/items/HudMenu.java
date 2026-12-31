@@ -1,6 +1,7 @@
 package exiles.items;
 
 import exiles.combat.CombatHud;
+import exiles.map.Minimap;
 import exiles.pages.ItemWiki;
 import exiles.timers.PanelGrab;
 import exiles.timers.PanelSize;
@@ -19,7 +20,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 
-/** Lets the player move and resize the timers and the pinned crafts while the inventory or a container is open. */
+/** Lets the player move and resize the timers, the pinned crafts and the minimap while the inventory or a container is open. */
 public final class HudMenu {
     /** A panel of the HUD that can be changed here. */
     public abstract static class Piece {
@@ -58,7 +59,7 @@ public final class HudMenu {
         protected void store() throws IOException { CraftPins.store(); }
     };
     /** The one on top first. */
-    private static final List<Piece> PIECES = List.of(CRAFTS, TimerHud.PIECE);
+    private static final List<Piece> PIECES = List.of(CRAFTS, TimerHud.PIECE, Minimap.PIECE);
     private static PanelGrab grab;
     private static Piece held;
     /** True from a click on a button until the mouse is released. */

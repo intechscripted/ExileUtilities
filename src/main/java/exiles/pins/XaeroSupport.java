@@ -28,7 +28,6 @@ public final class XaeroSupport {
             catch (LinkageError e) { pathAdded = true; log(e); }
         });
         if (!MINIMAP) return;
-        DestinationGuide.register();
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (available()) minimap(() -> { XaeroPins.tick(mc); return ""; });
         });
@@ -55,7 +54,7 @@ public final class XaeroSupport {
 
     /** Null when the minimap is not shown. */
     static TimerSpot.Box minimapBox() {
-        if (!available() || hudBroken) return null;
+        if (!available() || hudBroken || MapSupport.own()) return null;
         try { return XaeroHud.minimap(); }
         catch (LinkageError e) { hudBroken = true; log(e); return null; }
     }
@@ -64,6 +63,9 @@ public final class XaeroSupport {
     static String cancel() {
         return minimap(XaeroPins::cancel);
     }
+
+    /** Takes away the destinations that this mod made. */
+    static void forgetDestination() { minimap(XaeroPins::forgetDestination); }
 
     static String chat(String name, int x, int y, int z, int color, boolean permanent) {
         return minimap(() -> XaeroPins.chat(name, x, y, z, color, permanent));

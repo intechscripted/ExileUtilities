@@ -3,6 +3,7 @@ package exiles.items;
 import com.mojang.blaze3d.platform.InputConstants;
 import exiles.combat.CombatHud;
 import exiles.combat.LootDisplay;
+import exiles.map.MapScreen;
 import exiles.pages.ItemWiki;
 import exiles.pages.MineBoundsWorld;
 import exiles.pins.MapSupport;
@@ -485,6 +486,13 @@ public final class ItemBrowser {
                     text.append(Component.literal(drops.get(i).mob()).withColor(drops.get(i).color()));
                 }
                 y = wrapped(g, font, text, x, y + 1, w) + 1;
+                int places = MapScreen.dropping(item.name());
+                if (places > 0 && MapSupport.own()) {
+                    var hit = new Hit(x, y, w, 13, null, List.of(Component.literal("Open the map with every place that drops this")), () -> MapScreen.showDropping(item.name()), null);
+                    if (add(hit)) g.fill(x, y, x + w, y + 13, view.over(hit, g) ? 0xFF2C4048 : BOX);
+                    g.text(font, "Show on map · " + (places == 1 ? "1 place" : places + " places"), x + 4, y + 3, 0xFFFFDA87, false);
+                    y += 15;
+                }
             }
             if (offers.isEmpty() && drops.isEmpty())
                 y = wrapped(g, font, Component.literal(item.source().isEmpty() ? "See its wiki page." : item.source()), x, y + 1, w);

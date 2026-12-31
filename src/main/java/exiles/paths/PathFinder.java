@@ -54,18 +54,17 @@ final class PathFinder {
 
     /** The heights are in half blocks from the bottom of the world. Null when there is nowhere to start from. */
     Result find(int x, int height, int z, int toX, int toHeight, int toZ) {
-        int start = -1;
-        for (int r = 0; r <= 2 && start < 0; r++) {
-            int near = Integer.MAX_VALUE;
-            for (int dz = -r; dz <= r; dz++) for (int dx = -r; dx <= r; dx++) {
-                if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
-                int spot = below(x + dx, z + dz, height + 1), way = dx * dx + dz * dz;
-                if (spot < 0 || way >= near) continue;
-                near = way;
-                start = visit(x + dx, z + dz, spot, 0, -1);
-            }
+        // In leaves, on a fence or over an edge, the next floor straight down may be far below the player's feet.
+        int spot = -1, startX = x, startZ = z, near = Integer.MAX_VALUE;
+        for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++) {
+            int found = below(x + dx, z + dz, height + 1);
+            if (found < 0) continue;
+            int off = dx * dx + dz * dz + Math.max(0, Math.abs(floor(chunkAt(x + dx, z + dz).spot(found)) - height) - JUMP);
+            if (off >= near) continue;
+            near = off; spot = found; startX = x + dx; startZ = z + dz;
         }
-        if (start < 0) return null;
+        if (spot < 0) return null;
+        int start = visit(startX, startZ, spot, 0, -1);
         goalX = toX;
         goalZ = toZ;
         goalHeight = toHeight;

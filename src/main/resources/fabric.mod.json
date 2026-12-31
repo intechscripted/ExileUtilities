@@ -5,6 +5,9 @@
   "name": "ExileUtilities",
   "environment": "client",
   "entrypoints": {
+    "preLaunch": [
+      "exiles.timers.KeptSettings"
+    ],
     "client": [
       "exiles.timers.TimerCommands"
     ]
