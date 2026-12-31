@@ -1,4 +1,4 @@
-ExileUtilities 1.14.0
+ExileUtilities 1.15.0
 MineBounds Exiles | Player guide
 
 INSTALL AND GET STARTED
@@ -6,7 +6,7 @@ INSTALL AND GET STARTED
 Use Minecraft 26.4.1, Java 25 or later, Fabric Loader 0.20.1 or later,
 and Fabric API for Minecraft 26.4.1.
 
-1. Download ExileUtilities-1.14.0.jar from Assets on the v1.14.0 GitHub
+1. Download ExileUtilities-1.15.0.jar from Assets on the v1.15.0 GitHub
    release.
 2. Close Minecraft and replace the previous ExileUtilities JAR in your
    instance's mods folder. The waypoint helper comes in this JAR, so
@@ -32,7 +32,7 @@ DEFAULT KEYBINDS
   F7          Open the website map.
   F8          Open the wiki.
   U           Open the hovered item or supported /unlocks card in the wiki.
-  J           Find auctions for the hovered item or supported /unlocks card.
+  J           Show auction prices for the hovered item or /unlocks card.
   R           Show the recipe of the hovered item in the item list.
   Left Ctrl   Hold to show tooltip parts in toggled mode.
   Unbound     Open utility settings.
@@ -53,6 +53,7 @@ Xaero's World Map or Charted is installed.
   V                          Switch between 3D and 2D.
   Space                      Centre on you.
   Click an icon              Show its details on the left.
+  Double-click               Make that place your waypoint.
   Right-click the map        Set or save a waypoint, or copy coordinates.
 
 Search for places, mobs, items and ores. Map Layers shows or hides each
@@ -108,12 +109,22 @@ Wiki and website map
   and Unstable Core Lv. I select the first core. Other item names can go
   to the live wiki finder.
 
-Auction search
-  Press J over an item or run /eu ah with its name. The mod opens the
-  server's auction house and fills and submits its recognised search form
-  for current listings. If the menu prompts you, select Search or filter
-  or check the filled name and press Search. Press Esc in the auction
-  menu to cancel a pending lookup.
+Auction house
+  Press J over an item, or run /eu ah with its name. Its prices appear
+  around the server's auction menu. Press Esc to cancel a search.
+
+  Price check    The usual, cheapest and average price of one, and how far
+                 the listing is below or above the usual price.
+  Cheapest,      Every listing of the item, with the price of each one and
+  Most recent    what you pay. Green rows cost less than usual.
+  Buy            Buys that listing with one click, after checking that the
+                 item and price are the same. If it costs at least twice
+                 the usual price, the button asks OK? first.
+  Round arrows   The one on the menu loads the newest listings. The one in
+                 the price check searches again and marks NEW listings.
+
+  Switch the price lists and the quick buy button on or off in
+  /eu settings > Item list.
 
   Switch the wiki and auction keys for items off in /eu settings > Item
   list, and the F7 and F8 keys in /eu settings > Website.

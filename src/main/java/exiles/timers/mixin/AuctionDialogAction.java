@@ -15,6 +15,6 @@ abstract class AuctionDialogAction {
     @Inject(method="runAction(Ljava/util/Optional;Lnet/minecraft/server/dialog/DialogAction;)V",
             at=@At("HEAD"), cancellable=true)
     private void exilesCheckSearchAction(Optional<ClickEvent> event, DialogAction next, CallbackInfo ci) {
-        if (!AuctionSearch.permitDialogAction(event)) ci.cancel();
+        if (!AuctionSearch.permitDialogAction((DialogScreen<?>)(Object)this,event)) ci.cancel();
     }
 }

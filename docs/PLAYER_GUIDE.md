@@ -1,13 +1,13 @@
 # ExileUtilities player guide
 
-> Version 1.14.0 · Minecraft 26.4.1 · Fabric client mod for MineBounds Exiles
+> Version 1.15.0 · Minecraft 26.4.1 · Fabric client mod for MineBounds Exiles
 
 [Installation](#installation) · [Keybinds](#keybinds) · [Wiki and auction](#wiki-and-auction) · [Items and crafting](#items-and-crafting) · [Timers](#timers) · [Chat and players](#chat-and-players) · [Map and waypoints](#map-and-waypoints) · [Commands](#command-reference)
 
 ## Installation
 
 1. Install Minecraft **26.4.1**, Java **25+**, Fabric Loader **0.20.1+**, and Fabric API for this Minecraft version.
-2. Download `ExileUtilities-1.14.0.jar` from the [release assets](https://github.com/intechscripted/ExileUtilities/releases). Close Minecraft, remove older ExileUtilities JARs and place the new JAR in your instance's `mods` folder. The waypoint helper is bundled; remove a separately installed `exiles-shared-waypoints-1.0.0.jar`.
+2. Download `ExileUtilities-1.15.0.jar` from the [release assets](https://github.com/intechscripted/ExileUtilities/releases). Close Minecraft, remove older ExileUtilities JARs and place the new JAR in your instance's `mods` folder. The waypoint helper is bundled; remove a separately installed `exiles-shared-waypoints-1.0.0.jar`.
 3. Launch Fabric, press **Join MineBounds Exiles** on the title screen, and run `/eu settings`. The button connects straight away and can be switched off under **General**.
 
 The embedded wiki and website map require 64-bit Windows and the [Microsoft Edge WebView2 Runtime (Evergreen x64)](https://developer.microsoft.com/microsoft-edge/webview2/consumer/). You do not need Visual Studio installed to use these features. The Exiles map and minimap are built in and need neither of these. Other map mods are optional. ExileUtilities supports **Xaero's Minimap 26.6.4** with or without **Xaero's World Map 1.47.5**, and **Charted 0.4.2+26.4**. If Charted is installed it must be that exact version.
@@ -22,7 +22,7 @@ The embedded wiki and website map require 64-bit Windows and the [Microsoft Edge
 | `F7` | Open the website map |
 | `F8` | Open the in-game wiki |
 | `U` | Look up a hovered item in the wiki |
-| `J` | Search the auction house for a hovered item |
+| `J` | Show the auction prices of a hovered item |
 | `R` | Show the recipe of a hovered item in the item list |
 | `Left Ctrl` | Hold to show tooltip parts in toggled mode |
 | Unbound | Utility settings, next chat tab, previous chat tab |
@@ -33,8 +33,19 @@ Rebind keys in `/eu settings` > **General** > **Keys**, or Minecraft **Options >
 
 - Hover an inventory or container item or a supported `/unlocks` card and press **U**. Follow linked ingredients and click **Back** to revisit the recipe. Press Esc or click outside the panel to close it.
 - Press **F8** for the wiki home. Type part of a name after `/eu wiki`, select a suggestion with the arrow keys and use Tab to complete it. The bundled lookup index contains 900 items, 117 mobs and 5 boss guides. Use `mob:cod` to disambiguate the mob Cod.
-- Hover an item and press **J**, or use `/eu ah <item>`. The mod opens and fills the recognised server auction search. If the server menu asks for confirmation, check the filled name and press Search. Esc cancels a pending lookup.
 - Switch the wiki and auction keys for items on or off under **Item list** in `/eu settings`, and the F7 and F8 keys under **Website**.
+
+### Auction house
+
+Point at an item in the auction house, your inventory or the item list and press **J**, or use `/eu ah <item>`. The mod reads the listings of that item in the background and shows them around the server's menu. Esc cancels a search.
+
+- **Price check** shows the usual, cheapest and average price of one, the number of listings, how many were listed in the last 24 hours and when the newest was. The bar compares the listing you picked with the usual price.
+- **Cheapest** and **Most recent** list the same listings in two orders. **Each** is the price of one and **You pay** is the price of the whole pile. Green rows cost less than usual, and the outlined row is the one you picked. Turn pages with the arrows or the mouse wheel.
+- **Buy** on a row buys that listing with one click, in the lists and in the main menu. The mod opens the listing, checks that the item and price are the same and confirms it. If the price changed or it was sold, nothing is bought and you are told. If it costs at least twice the usual price of your last price check, the button asks **OK?** and needs a second click.
+- **Refresh** the menu with the round arrow at its top left. The round arrow in the price check looks up the item again, and listings that were not there before are marked **NEW**.
+- **Piles** in the main menu show the price of each one under the total.
+
+Switch **Auction price lists** and **Quick buy button** on or off under **Item list** in `/eu settings`. With the lists off, or when the screen has no room for them, **J** fills in the server's own search instead.
 
 ## Items and crafting
 
@@ -130,6 +141,7 @@ The map and minimap are new in 1.14.0 and still in beta. The whole world comes w
 | `Space` | Centre on you |
 | Click the compass | Look north |
 | Click an icon | Show its details on the left |
+| Double-click an icon or any spot | Make it your waypoint, in place of the one you had |
 | Right-click the map | Set a waypoint there, save one, or copy the coordinates |
 
 - **Search** finds places, mobs, items and ores. Click a drop or ore in the details to see every place that has it.

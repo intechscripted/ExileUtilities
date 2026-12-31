@@ -426,11 +426,26 @@ public final class MapScreen extends Screen {
         }
         if (menu != null) { menu = null; return true; }
         if (form == null) setFocused(null);
+        if (doubleClick && event.isLeftMouse() && tapped != null && Math.hypot(event.x() - tapped[0], event.y() - tapped[1]) < 4) {
+            tapped = null;
+            quick(event);
+            return true;
+        }
+        tapped = event.isLeftMouse() ? new double[]{event.x(), event.y()} : null;
         pressed = event.button();
         grabbed = hovered;
         dragged = 0;
         if (event.isRightMouse() && tilted()) pivot();
         return true;
+    }
+    /** Where the last left click on the map was, for a second one in the same place. */
+    private double[] tapped;
+    /** A double click leads to the icon or the land under the mouse. It takes the place of the waypoint before it. */
+    private void quick(MouseButtonEvent event) {
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
+        if (hovered != null) { select(hovered, false); lead(hovered.name(), hovered.x(), hovered.y(), hovered.z()); return; }
+        var land = ground(event.x() * gui(), event.y() * gui());
+        lead("Map point", land[0], land[1], land[2]);
     }
     /** The map will turn around the land in the middle of the screen, and not around something above or below it. Nothing moves yet. */
     private void pivot() {
@@ -909,7 +924,7 @@ public final class MapScreen extends Screen {
                 py = removable(g, px, py, w, m, point.x() + ", " + point.y() + ", " + point.z(), "Delete this waypoint", () -> select(m, true), () -> delete(point));
             }
         }
-        return points.isEmpty() && target == null ? wrapped(g, "No waypoints yet. Right-click the map to save one, or click an icon and choose Set waypoint.", px, py, w) : py + 2;
+        return points.isEmpty() && target == null ? wrapped(g, "No waypoints yet. Double-click the map or an icon to go there, or right-click the map to save one.", px, py, w) : py + 2;
     }
     private int wrapped(GuiGraphicsExtractor g, String text, int px, int py, int w) {
         for (var line : font.split(Component.literal(text), w)) { g.text(font, line, px, py + 2, DIM, false); py += 10; }

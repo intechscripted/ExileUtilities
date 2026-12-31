@@ -38,8 +38,8 @@ public final class AuctionSearch {
     private static boolean automaticPress;
     private static boolean refusedAction;
 
-    public static boolean permitDialogAction(Optional<ClickEvent> action) {
-        if (!automaticPress) return true;
+    public static boolean permitDialogAction(Screen screen, Optional<ClickEvent> action) {
+        if (!automaticPress) return action.isEmpty() || AuctionDesk.clicked(screen, action.get());
         ClickEvent e = action.orElse(null);
         if (e instanceof ClickEvent.Custom || e instanceof ClickEvent.ShowDialog) return true;
         if (e instanceof ClickEvent.RunCommand run && run.command().length() <= 180
@@ -70,7 +70,8 @@ public final class AuctionSearch {
         return s.replaceAll("[^a-z0-9]+", " ").strip();
     }
 
-    public static boolean open(Minecraft mc, String input) {
+    public static boolean open(Minecraft mc, String input) { return open(mc, input, net.minecraft.world.item.ItemStack.EMPTY); }
+    static boolean open(Minecraft mc, String input, net.minecraft.world.item.ItemStack icon) {
         if (!CombatHud.on(mc)) {
             if (mc.player != null) mc.player.sendSystemMessage(Component.literal("Join MineBounds Exiles to search its auction house."));
             return false;
@@ -82,6 +83,14 @@ public final class AuctionSearch {
             mc.player.sendSystemMessage(Component.literal("Enter an auction item name (1-128 characters)."));
             return false;
         }
+        String level = label(icon.getHoverName().getString());
+        if (!icon.isEmpty() && level.matches(java.util.regex.Pattern.quote(label(value)) + " lv [0-9ivx]+")) value = clean(icon.getHoverName().getString());
+        clear();
+        if (!AuctionDesk.compare(mc, value, icon)) fill(mc, value);
+        return true;
+    }
+    /** Opens the auction menu and types this name into its own search field. */
+    static void fill(Minecraft mc, String value) {
         clear();
         query = value;
         connection = mc.getConnection();
@@ -89,7 +98,6 @@ public final class AuctionSearch {
         if (!(mc.gui.screen() instanceof AuctionDialogAccess access && AuctionControls.auctionMenu(access.exilesDialog()))) {
             mc.getConnection().sendCommand("ah");
         }
-        return true;
     }
 
     private static void clear() {
@@ -118,6 +126,7 @@ public final class AuctionSearch {
     }
 
     public static void tick(Minecraft mc) {
+        AuctionDesk.tick(mc);
         if (query == null) return;
         if (connection != mc.getConnection() || !CombatHud.on(mc)) { clear(); return; }
         if (System.nanoTime() >= deadline) {
@@ -180,10 +189,13 @@ public final class AuctionSearch {
             press(() -> buttons.getFirst().onPress(ENTER), notice);
             return;
         }
-        ClickEvent search = AuctionControls.searchLink(dialog);
+        // The menu can have a second, smaller button for the same thing.
+        ClickEvent search = AuctionView.read(dialog).buttons().get(AuctionView.Button.SEARCH);
+        if (search == null) search = AuctionControls.searchLink(dialog);
         if (search != null) {
             openedFilter = true;
-            press(() -> activate.accept(search), notice);
+            ClickEvent field = search;
+            press(() -> activate.accept(field), notice);
         } else {
             notice.accept("Click Search or filter to look up " + query + ".");
         }

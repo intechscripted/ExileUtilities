@@ -12,4 +12,4 @@ Download `xaerominimap-fabric-26.4-26.6.4.jar` and `xaeroworldmap-fabric-26.4-1.
 python build.py --install "D:\Minecraft\Install" --mods "D:\Minecraft\ExampleInstance\mods" --webview-loader "D:\WebView2\runtimes\win-x64\native\WebView2Loader.dll"
 ```
 
-The script builds the Java client with the page host, and the nested waypoint helper. The output is `build/ExileUtilities-1.14.0.jar`.
+The script builds the Java client with the page host, and the nested waypoint helper. The output is `build/ExileUtilities-1.15.0.jar`.

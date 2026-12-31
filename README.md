@@ -1,12 +1,12 @@
 # ExileUtilities
 
-ExileUtilities is an open-source, client-side Fabric mod for MineBounds Exiles. Look up items and auction listings without leaving Minecraft, find out where loot drops, organise chat, track timed events and find your way with a built-in 3D map of the whole Exiles world.
+ExileUtilities is an open-source, client-side Fabric mod for MineBounds Exiles. Look up items without leaving Minecraft, see at a glance what they are worth in the auction house, find out where loot drops, organise chat, track timed events and find your way with a built-in 3D map of the whole Exiles world.
 
 **Minecraft 26.4.1** · **Fabric** · **MIT-licensed code**
 
 ![The new 3D map of the Exiles world (beta).](docs/previews/map-whole.jpg)
 
-**New in 1.14.0:** a [3D and 2D map with a minimap (beta)](#exiles-map-and-minimap-beta), a [path line](#path-line) that leads you to your waypoint, waypoints before a mine opens, and settings that follow you to a new install.
+**New in 1.15.0:** a much better [auction house](#auction-house) with price checks, the cheapest and most recent listings side by side, and quick buy. Double-click the [map](#exiles-map-and-minimap-beta) to set your waypoint.
 
 [![Mod JAR downloads](https://raw.githubusercontent.com/intechscripted/ExileUtilities/download-stats/downloads.svg "Mod JAR downloads across published releases; refreshed hourly")](https://github.com/intechscripted/ExileUtilities/releases)
 
@@ -14,7 +14,7 @@ ExileUtilities is an open-source, client-side Fabric mod for MineBounds Exiles. 
 
 ## Installation
 
-1. Download **ExileUtilities-1.14.0.jar** from [Releases](https://github.com/intechscripted/ExileUtilities/releases) under **Assets**. The SHA-256 checksum is attached alongside the download.
+1. Download **ExileUtilities-1.15.0.jar** from [Releases](https://github.com/intechscripted/ExileUtilities/releases) under **Assets**. The SHA-256 checksum is attached alongside the download.
 2. Install Minecraft **26.4.1**, Java **25+**, Fabric Loader **0.20.1+** and Fabric API for Minecraft 26.4.1.
 3. Close Minecraft, remove the previous ExileUtilities JAR (and any separate Exiles shared-waypoints helper) from your instance's `mods` folder, and place the new JAR there.
 4. Launch Fabric, press **Join MineBounds Exiles** on the title screen and type `/eu settings`.
@@ -35,7 +35,7 @@ The whole Exiles world is built into the mod, so there is nothing to explore fir
 - **Every place has details.** Click an icon for its drops, ores, shop items or flight routes, then choose **Set waypoint**. Click an item to see everywhere it comes from.
 - **Search and layers.** Search for places, mobs, items and ores. **Map Layers** shows or hides each kind of place, and **My crafts** shows where to get what your pinned crafts still need.
 - **Mine countdowns.** Each Elder Mine shows on the map when it opens or closes.
-- **Your waypoints.** Right-click the map to save one. **Waypoints** at the top lists them all, so you can edit or remove them. The places where you last died are saved as well.
+- **Your waypoints.** Double-click a place or any spot to make it your waypoint; it replaces the one you had. Right-click the map to save one. **Waypoints** at the top lists them all, so you can edit or remove them. The places where you last died are saved as well.
 - **Minimap.** Choose round or square, 3D or 2D, whether it turns with you, and an arrow or your head as the marker. Drag it anywhere and resize it like the timers.
 
 ![Clicking a place on the map to see its details and set a waypoint.](docs/previews/map-areas.gif)
@@ -62,11 +62,19 @@ Hover an item in your inventory, container or supported `/unlocks` card and pres
 
 ![Follow an item's related wiki links and use Back to return.](docs/previews/wiki-lookup.gif)
 
-### Auction house lookup
+### Auction house
 
-Hover an item and press **J** to open the auction house, fill in its name and start the search. You can also search by name using `/eu ah Waves Rod`. If the live server menu asks for confirmation, check the search and submit it.
+Point at an item in the auction house and press **J**. Its prices appear around the server's own menu, which stays open where it was:
 
-![Check current auction listings for a hovered item; seller names are hidden.](docs/previews/auction-house.gif)
+- **Price check.** The usual, cheapest and average price of one, how many are listed and how many were listed in the last 24 hours. A bar tells you how far this listing is below or above the usual price.
+- **Cheapest and Most recent.** Every listing of that item in two lists, with the price of each one and what you pay in total. Good deals are green.
+- **Quick buy.** Press **Buy** on any row and it is bought, from the main menu too. The mod first checks that the item and price are still the same. If an item costs at least twice its usual price, the button asks you once more.
+- **Refresh.** The round arrow in the corner loads the newest listings without leaving the menu. The one in the price check looks up the item again and marks what is new.
+- **Price of each** is shown under piles in the main menu.
+
+![An item's price check with its cheapest and most recent listings around the auction house; seller names are hidden.](docs/previews/auction-prices.png)
+
+**J** also works on items in your inventory and in the item list, and `/eu ah Waves Rod` searches by name. Switch **Auction price lists** and **Quick buy button** on or off in **/eu settings > Item list**.
 
 ### Item list
 
@@ -157,7 +165,7 @@ Everything is accessible from **/eu settings**. Pick a section on the left: mine
 | Key / command | Action |
 | --- | --- |
 | **U** | Wiki lookup for hovered item |
-| **J** | Auction lookup for hovered item |
+| **J** | Auction prices of the hovered item |
 | **R** | Show the recipe of the hovered item |
 | **M** | Open the Exiles map (**N** with Xaero's World Map or Charted) |
 | **B** | Save a waypoint where you stand (unbound with another map mod) |

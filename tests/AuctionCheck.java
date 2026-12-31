@@ -30,6 +30,59 @@ public final class AuctionCheck {
     static Dialog browse(Component body) {
         return dialog("\ue000", List.of(), List.of(new PlainMessage(body, 300)), "Back");
     }
+    static MutableComponent row(String price, String name, String by, int count, String id) {
+        var stack = new net.minecraft.world.item.ItemStackTemplate(net.minecraft.world.item.Items.PAPER, count);
+        return Component.literal(price).append(Component.literal("\ue017")).append(Component.literal(name)).append(Component.literal(String.join("\ue0ff", by.split(""))))
+                .append(Component.literal("\ue016").setStyle(Style.EMPTY.withClickEvent(action(id)).withHoverEvent(new HoverEvent.ShowItem(stack))));
+    }
+    static void lists() throws Exception {
+        var bind = net.minecraft.core.Holder.Reference.class.getDeclaredMethod("bindComponents", net.minecraft.core.component.DataComponentMap.class);
+        bind.setAccessible(true);
+        bind.invoke(net.minecraft.world.item.Items.PAPER.builtInRegistryHolder(), net.minecraft.core.component.DataComponentMap.EMPTY);
+        var page = Component.empty().append(Component.literal("BROWSE")).append(glyph("\ue007", action("browse"), "ʙʀᴏᴡꜱᴇ\nEvery listing")).append(glyph("\ue000", action("close"), "Close"))
+                .append(Component.literal("Pet Candy")).append(glyph("\ue00b", action("search"), "ꜱᴇᴀʀᴄʜ ᴀɴᴅ ꜰɪʟᴛᴇʀ\nFind items")).append(Component.literal("x")).append(glyph("\ue00c", action("clear"), "ᴄʟᴇᴀʀ ꜱᴇᴀʀᴄʜ"))
+                .append(Component.literal("NEWEST")).append(glyph("\ue00b", action("sort"), "ꜱᴏʀᴛ: ɴᴇᴡᴇꜱᴛ ꜰɪʀꜱᴛ\nleft-click for cheapest first")).append(Component.literal("2/1,040"))
+                .append(row("52,000", "Pet Candy x3", "by Some_One - 2h ago", 3, "one")).append(row("9,999", "Pet Candy", "by x - just now", 1, "two"))
+                .append(row("1,000,000,000,000", "Greater Pet Candy", "by x - 5d ago", 1, "three")).append(glyph("\ue000", action("next"), "ɴᴇxᴛ ᴘᴀɢᴇ\nPage 3 of 1040"));
+        var view = AuctionView.read(browse(page));
+        check(view.browse() && view.filtered() && view.sort() == AuctionView.Sort.NEWEST && view.page() == 2 && view.pages() == 1040 && view.query().equals("Pet Candy"));
+        check(view.buttons().get(AuctionView.Button.NEXT).equals(action("next")) && !view.buttons().containsKey(AuctionView.Button.PREVIOUS) && !view.buttons().containsKey(AuctionView.Button.BUY));
+        check(view.button(action("clear")) == AuctionView.Button.CLEAR && view.button(action("one")) == null);
+        check(view.listings().size() == 3);
+        var first = view.listings().getFirst();
+        check(first.name().equals("Pet Candy") && first.count() == 3 && first.price() == 52000 && first.seller().equals("Some_One") && first.seconds() == 7200 && Math.round(first.each()) == 17333);
+        check(view.listings().get(1).seconds() == 0 && view.listings().get(2).price() == 1_000_000_000_000L && view.listings().get(2).seconds() == 5 * 86400);
+        var stack = net.minecraft.world.item.ItemStack.EMPTY;
+        var found = new ArrayList<AuctionView.Listing>();
+        for (long price : new long[]{100, 120, 110, 90, 5000}) found.add(new AuctionView.Listing("a", stack, 1, price, "s", price + "m", action("p" + price)));
+        found.add(new AuctionView.Listing("a", stack, 10, 500, "s", "2d", action("many")));
+        var prices = AuctionPanels.Prices.of(found);
+        check(prices.cheapest() == 50 && prices.usual() == 105 && prices.average() == 94 && prices.left() == 1 && prices.units() == 15 && prices.today() == 4);
+        check(prices.cheap().getFirst().count() == 10 && prices.recent().getFirst().price() == 90 && AuctionPanels.Prices.of(List.of()) == null);
+        check(AuctionPanels.gems(17333.3).equals("17,333") && AuctionPanels.gems(2.5).equals("2.5") && AuctionPanels.gems(3).equals("3") && AuctionPanels.gems(1e12).equals("1T") && AuctionPanels.gems(1.25e9).equals("1.25B") && AuctionPanels.gems(3e8).equals("300M"));
+        // On every usual window the lists stay on the screen and off the menu.
+        int shown = 0;
+        for (int[] window : new int[][]{{1920, 1080}, {1905, 1017}, {2560, 1440}, {3840, 2160}, {1366, 768}, {1280, 720}, {854, 480}, {1600, 900}, {2560, 1080}, {1440, 900}})
+            for (int scale = 1; scale <= Math.min(window[0] / 320, window[1] / 240); scale++) {
+                int width = Math.ceilDiv(window[0], scale), height = Math.ceilDiv(window[1], scale);
+                var layout = AuctionPanels.layout(Math.min(78, (height - 163) / 2), width, height, scale);
+                if (layout == null) { System.out.println("No room at " + window[0] + "x" + window[1] + " scale " + scale); continue; }
+                shown++;
+                double z = layout.zoom();
+                var menu = layout.menu();
+                // As much room on the left as on the right.
+                double left = Math.min(menu.left(), layout.cheapest().x() * z), right = Math.max((layout.item().x() + layout.item().w()) * z, (layout.newest().x() + layout.newest().w()) * z);
+                check(Math.abs(left - (width - right)) <= 2.5);
+                check(menu.top() >= 12 || menu.top() == Math.min(78, (height - 163) / 2));
+                check(Math.abs(z * scale - Math.rint(z * scale)) < 1e-9);
+                for (var box : List.of(layout.cheapest(), layout.newest(), layout.item())) {
+                    check(box.x() * z >= 0 && box.y() * z >= 0 && (box.x() + box.w()) * z <= width + 0.01 && (box.y() + box.h()) * z <= height + 0.01);
+                    check((box.x() + box.w()) * z <= menu.left() || box.x() * z >= menu.right() || (box.y() + box.h()) * z <= menu.top() || box.y() * z >= menu.bottom());
+                }
+                check(AuctionPanels.Layout.rows(layout.cheapest()) >= 2 && AuctionPanels.Layout.rows(layout.newest()) >= 2);
+            }
+        System.out.println(shown + " window sizes fit");
+    }
     static void fail(Object reason) { throw new AssertionError(reason); }
     public static void main(String[] args) throws Exception {
         net.minecraft.SharedConstants.tryDetectVersion();
@@ -74,16 +127,17 @@ public final class AuctionCheck {
         AuctionSearch.handleDialog(screen, dialog("Search players", inputs, List.of(), "Search"), AuctionCheck::fail, AuctionCheck::fail);
         check(clicked[1] == 1 && box.getValue().equals("Map Chisel"));
         var otherAction = Optional.<ClickEvent>of(new ClickEvent.CopyToClipboard("test"));
-        check(AuctionSearch.permitDialogAction(otherAction));
+        check(AuctionSearch.permitDialogAction(null, otherAction));
         var alternative = new Form();
         alternative.widget(new EditBox(null, 200, 20, name));
         alternative.widget(Button.builder(name, b -> {
-            check(AuctionSearch.permitDialogAction(Optional.of(target)));
-            check(!AuctionSearch.permitDialogAction(otherAction));
+            check(AuctionSearch.permitDialogAction(null, Optional.of(target)));
+            check(!AuctionSearch.permitDialogAction(null, otherAction));
         }).build());
         int[] notices = {0};
         AuctionSearch.handleDialog(alternative, searchForm, AuctionCheck::fail, message -> notices[0]++);
-        check(notices[0] == 1 && AuctionSearch.permitDialogAction(otherAction));
-        System.out.println("PASS: auction artwork and search links, ambiguous controls, exact search form, untouched filters and single submission.");
+        check(notices[0] == 1 && AuctionSearch.permitDialogAction(null, otherAction));
+        lists();
+        System.out.println("PASS: auction artwork and search links, ambiguous controls, exact search form, untouched filters single submission, listings, prices and the places of the lists.");
     }
 }

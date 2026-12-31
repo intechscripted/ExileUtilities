@@ -75,6 +75,7 @@ public final class ItemWiki {
             });
             ScreenMouseEvents.allowMouseDrag(screen).register((s,e,x,y)->owner!=s);
         });
+        AuctionPanels.register();
     }
 
     public static void directTooltip(ItemStack item,int x,int y){
@@ -119,7 +120,7 @@ public final class ItemWiki {
         String slug=WikiItems.byId(modelId);
         if(slug==null)slug=LootDisplay.wikiSlug(stack);
         if(slug==null)slug=WikiItems.resolve(name);
-        if(auction)return AuctionSearch.open(mc,WikiItems.itemName(slug!=null?slug:name));
+        if(auction)return AuctionSearch.open(mc,WikiItems.itemName(slug!=null?slug:name),stack);
         String page=route(slug,name,modelId);
         return show(screen,page);
     }
