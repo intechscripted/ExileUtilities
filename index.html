@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ExileUtilities — MineBounds Exiles Minecraft Fabric Mod | Scr1ptd</title>
-<meta name="description" content="ExileUtilities by Scr1ptd is a free, open-source Minecraft Fabric mod for MineBounds Exiles. Built-in 3D world map and minimap (beta), a path line to your waypoints, auction house prices with quick buy and a trade history, Elder Mine timers, in-game wiki and chat filters.">
+<meta name="description" content="ExileUtilities by Scr1ptd is a free, open-source Minecraft Fabric mod for MineBounds Exiles. Built-in 3D world map and minimap (beta), a path line to your waypoints, auction house price checks with quick buy and a trade history, an item list with tabs and favourites, Elder Mine timers, in-game wiki and chat filters.">
 <link rel="canonical" href="https://intechscripted.github.io/ExileUtilities/">
 <meta property="og:title" content="ExileUtilities — MineBounds Exiles Minecraft Fabric Mod">
 <meta property="og:description" content="Built-in 3D world map and minimap (beta), path line, auction house prices and quick buy, mine timers, in-game wiki and chat filters. Free and open source by Scr1ptd.">
@@ -16,11 +16,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#13191b">
 <style>
-:root{color-scheme:dark;--bg:#13191b;--panel:#1d2628;--line:#344145;--muted:#b1bec2;--text:#f1f5f4;--accent:#a8e2bb}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:var(--accent);text-underline-offset:4px}a:hover{color:#fff}a:focus-visible{outline:3px solid var(--accent);outline-offset:4px}header,main,footer{max-width:1080px;margin:auto;padding:0 28px}header{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-top:24px;padding-bottom:24px;border-bottom:1px solid var(--line)}header strong{font-size:19px;letter-spacing:-.5px}nav{display:flex;gap:18px;flex-wrap:wrap}nav a{text-decoration:none;font-size:14px;color:var(--muted)}h1,h2,h3{line-height:1.2;letter-spacing:-.035em}h1{font-size:clamp(40px,7vw,76px);margin:10px 0 14px;overflow-wrap:anywhere}h2{font-size:28px;margin:0 0 20px}h3{font-size:19px;margin:0 0 8px}.hero{padding:66px 0 48px;border-bottom:1px solid var(--line)}.eyebrow{font-size:14px;color:var(--accent);font-weight:600;margin:0}.lead{font-size:21px;max-width:720px;color:var(--muted);margin:0 0 24px}.actions{display:flex;flex-wrap:wrap;gap:12px;margin:25px 0 16px}.button{display:inline-block;border:1px solid var(--line);padding:12px 18px;border-radius:6px;text-decoration:none;font-weight:650;background:var(--panel);color:var(--text)}.button.primary{background:var(--accent);color:#13231b;border-color:var(--accent)}.meta{font-size:14px;color:var(--muted);margin:0}.section{padding:42px 0;border-bottom:1px solid var(--line)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.feature{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:20px}.feature p{margin:0;color:var(--muted)}.shot{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;margin-top:20px}.section>p{max-width:760px}.section .grid{margin-top:20px}.section h3.sub{margin:36px 0 8px}.beta{display:inline-block;vertical-align:middle;margin-left:10px;padding:3px 10px;border:1px solid var(--accent);border-radius:99px;color:var(--accent);font-size:14px;font-weight:600;letter-spacing:0}.pair{display:grid;grid-template-columns:minmax(0,2.25fr) minmax(0,1fr);gap:14px;align-items:start}.pair figure{margin:0}.pair.auction{grid-template-columns:minmax(0,3.2fr) minmax(0,1fr)}.caption{color:var(--muted);font-size:14px;margin:.5rem 0 0}code{background:#293537;padding:2px 5px;border-radius:3px;color:var(--text);overflow-wrap:anywhere}li{margin:6px 0}footer{padding-top:25px;padding-bottom:32px;color:var(--muted);font-size:14px}footer p{margin:0}@media(max-width:640px){.pair.auction{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}.hero{padding-top:38px}.grid,.pair{grid-template-columns:1fr}.pair figure:last-child{max-width:280px}header,main,footer{padding-left:18px;padding-right:18px}}
+:root{color-scheme:dark;--bg:#13191b;--panel:#1d2628;--line:#344145;--muted:#b1bec2;--text:#f1f5f4;--accent:#a8e2bb}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:var(--accent);text-underline-offset:4px}a:hover{color:#fff}a:focus-visible{outline:3px solid var(--accent);outline-offset:4px}header,main,footer{max-width:1080px;margin:auto;padding:0 28px}header{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-top:24px;padding-bottom:24px;border-bottom:1px solid var(--line)}header strong{font-size:19px;letter-spacing:-.5px}nav{display:flex;gap:18px;flex-wrap:wrap}nav a{text-decoration:none;font-size:14px;color:var(--muted)}h1,h2,h3{line-height:1.2;letter-spacing:-.035em}h1{font-size:clamp(40px,7vw,76px);margin:10px 0 14px;overflow-wrap:anywhere}h2{font-size:28px;margin:0 0 20px}h3{font-size:19px;margin:0 0 8px}.hero{padding:66px 0 48px;border-bottom:1px solid var(--line)}.eyebrow{font-size:14px;color:var(--accent);font-weight:600;margin:0}.lead{font-size:21px;max-width:720px;color:var(--muted);margin:0 0 24px}.actions{display:flex;flex-wrap:wrap;gap:12px;margin:25px 0 16px}.button{display:inline-block;border:1px solid var(--line);padding:12px 18px;border-radius:6px;text-decoration:none;font-weight:650;background:var(--panel);color:var(--text)}.button.primary{background:var(--accent);color:#13231b;border-color:var(--accent)}.meta{font-size:14px;color:var(--muted);margin:0}.section{padding:42px 0;border-bottom:1px solid var(--line)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.feature{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:20px}.feature p{margin:0;color:var(--muted)}.shot{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;margin-top:20px}.section>p{max-width:760px}.section .grid{margin-top:20px}.section h3.sub{margin:36px 0 8px}.beta{display:inline-block;vertical-align:middle;margin-left:10px;padding:3px 10px;border:1px solid var(--accent);border-radius:99px;color:var(--accent);font-size:14px;font-weight:600;letter-spacing:0}.pair{display:grid;grid-template-columns:minmax(0,2.25fr) minmax(0,1fr);gap:14px;align-items:start}.pair figure{margin:0}.pair.auction{grid-template-columns:minmax(0,3.2fr) minmax(0,1fr)}.pair.items{grid-template-columns:minmax(0,1fr) 250px;gap:24px;margin-top:20px}.pair.items .grid,.pair.items figure .shot{margin-top:0}.icons{max-width:760px}.caption{color:var(--muted);font-size:14px;margin:.5rem 0 0}code{background:#293537;padding:2px 5px;border-radius:3px;color:var(--text);overflow-wrap:anywhere}li{margin:6px 0}footer{padding-top:25px;padding-bottom:32px;color:var(--muted);font-size:14px}footer p{margin:0}@media(max-width:640px){.pair.auction,.pair.items{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}.hero{padding-top:38px}.grid,.pair{grid-template-columns:1fr}.pair figure:last-child{max-width:280px}header,main,footer{padding-left:18px;padding-right:18px}}
 </style>
 </head>
 <body>
-<header><strong>ExileUtilities</strong><nav aria-label="Main navigation"><a href="#map">Map</a><a href="#path">Path line</a><a href="#auction">Auction house</a><a href="#features">Features</a><a href="#install">Installation</a><a href="https://github.com/intechscripted/ExileUtilities">GitHub</a></nav></header>
+<header><strong>ExileUtilities</strong><nav aria-label="Main navigation"><a href="#map">Map</a><a href="#path">Path line</a><a href="#auction">Auction house</a><a href="#items">Item list</a><a href="#features">Features</a><a href="#install">Installation</a><a href="https://github.com/intechscripted/ExileUtilities">GitHub</a></nav></header>
 <main>
 <section class="hero">
 <p class="eyebrow">Minecraft · Fabric · MineBounds Exiles</p>
@@ -29,7 +29,7 @@
 <div class="actions"><a class="button primary" href="https://github.com/intechscripted/ExileUtilities/releases/latest">Download latest release</a><a class="button" href="https://github.com/intechscripted/ExileUtilities">View source on GitHub</a></div>
 <p class="meta">Free · MIT-licensed original code · <a href="https://github.com/intechscripted/ExileUtilities">intechscripted/ExileUtilities</a></p>
 <img class="shot" width="1920" height="1012" src="https://raw.githubusercontent.com/intechscripted/ExileUtilities/main/docs/previews/map-whole.jpg" alt="The whole Exiles world in the 3D map, with icons for mines, camps and shops">
-<p class="caption">The whole Exiles world, built into the mod. <strong>New in 1.15.1:</strong> a <a href="#auction">trade history and sold notifications</a>, and waypoints with coordinates you can edit.</p>
+<p class="caption">The whole Exiles world, built into the mod. <strong>New in 1.16.0:</strong> <a href="#auction">price checks with one click</a>, an <a href="#items">item list</a> with tabs and favourites, waypoint icons, and <a href="#settings">settings you can search</a>.</p>
 </section>
 <section class="section" id="map">
 <h2>Exiles map and minimap <span class="beta">Beta</span></h2>
@@ -38,14 +38,16 @@
 <p class="caption">Drag to move, and drag with the right mouse button to rotate and tilt.</p>
 <div class="grid">
 <article class="feature"><h3>Details for every place</h3><p>Click an icon for its drops, ores, shop items or flight routes, and set it as your waypoint.</p></article>
-<article class="feature"><h3>Search and layers</h3><p>Search for places, mobs, items and ores, and choose which kinds of places to show.</p></article>
+<article class="feature"><h3>Search and layers</h3><p>Search for places, mobs, items and ores, and choose which kinds of places to show. Details open beside your search results.</p></article>
 <article class="feature"><h3>Mine countdowns</h3><p>Each Elder Mine shows on the map when it opens or closes.</p></article>
-<article class="feature"><h3>Your waypoints</h3><p>Double-click any spot to go there, or right-click to save it. Change the name, coordinates and colour of saved waypoints in one list.</p></article>
+<article class="feature"><h3>Your waypoints</h3><p>Press <code>K</code> to save where you stand at once, or <code>B</code> to choose a name, colour and icon first. Double-click any spot on the map to go there.</p></article>
 </div>
 <img class="shot" width="800" height="422" loading="lazy" src="https://raw.githubusercontent.com/intechscripted/ExileUtilities/main/docs/previews/map-areas.gif" alt="Clicking Runed Campfire on the map, seeing its details and setting a waypoint">
-<p class="caption">The area under your mouse lights up when you zoom in.</p>
+<p class="caption">The area under your mouse lights up, and the others turn darker once you zoom in or open a place.</p>
+<img class="shot icons" width="760" height="520" loading="lazy" src="https://raw.githubusercontent.com/intechscripted/ExileUtilities/main/docs/previews/map-waypoint-icons.png" alt="A new waypoint with its name, coordinates, colour and a choice of icons">
+<p class="caption">Give each waypoint its own colour and icon.</p>
 <div class="pair"><figure><img class="shot" width="1920" height="1012" loading="lazy" src="https://raw.githubusercontent.com/intechscripted/ExileUtilities/main/docs/previews/map-2d.jpg" alt="Wardenfall in the 2D map"><figcaption class="caption">The same map in 2D.</figcaption></figure><figure><img class="shot" width="400" height="474" loading="lazy" src="https://raw.githubusercontent.com/intechscripted/ExileUtilities/main/docs/previews/minimap.png" alt="The round minimap with a path line, above the mine timers"><figcaption class="caption">The minimap can be moved and resized, and be round or square.</figcaption></figure></div>
-<p>The map is in beta and will keep improving. If it makes your graphics card work too hard, set <strong>3D quality</strong> to <strong>Low</strong> in <code>/eu settings</code>. Please <a href="https://github.com/intechscripted/ExileUtilities/issues">report</a> anything that looks wrong or runs slowly.</p>
+<p>The map is in beta and will keep improving. If it makes your graphics card work too hard, set <strong>Quality while it moves</strong> to <strong>Low</strong> in <code>/eu settings</code>. Please <a href="https://github.com/intechscripted/ExileUtilities/issues">report</a> anything that looks wrong or runs slowly.</p>
 </section>
 <section class="section" id="path">
 <h2>A path line to your waypoint</h2>
@@ -55,29 +57,44 @@
 </section>
 <section class="section" id="auction">
 <h2>A better auction house</h2>
-<p>Point at an item in the auction house and press <code>J</code>. Its prices appear around the server's own menu, which stays open.</p>
-<div class="pair auction"><figure><img class="shot" width="906" height="898" loading="lazy" src="https://raw.githubusercontent.com/intechscripted/ExileUtilities/main/docs/previews/auction-prices.png" alt="The auction house with the price check of an item and its cheapest and most recent listings"><figcaption class="caption">The price check, with the cheapest and most recent listings. Good deals are green.</figcaption></figure><figure><img class="shot" width="281" height="868" loading="lazy" src="https://raw.githubusercontent.com/intechscripted/ExileUtilities/main/docs/previews/auction-history.png" alt="The history of bought and sold items with the price of one of each"><figcaption class="caption">What you bought and sold.</figcaption></figure></div>
+<p>Click a listing in the auction house, or point at any item and press <code>J</code>. Its prices appear around the server's own menu, which stays open. Hold <code>Shift</code> while you click to open the server's page instead.</p>
+<div class="pair auction"><figure><img class="shot" width="906" height="898" loading="lazy" src="https://raw.githubusercontent.com/intechscripted/ExileUtilities/main/docs/previews/auction-prices.png" alt="The auction house with the price check of an item and its cheapest and most recent listings"><figcaption class="caption">The price check, with the cheapest and most recent listings. Good deals are green.</figcaption></figure><figure><img class="shot" width="281" height="392" loading="lazy" src="https://raw.githubusercontent.com/intechscripted/ExileUtilities/main/docs/previews/auction-history.png" alt="The history of listed, bought and sold items with the price of one of each"><figcaption class="caption">What you listed, bought and sold.</figcaption></figure></div>
 <div class="grid">
 <article class="feature"><h3>Price check</h3><p>See the usual, cheapest and average price of one, and how far a listing is below or above it.</p></article>
 <article class="feature"><h3>Quick buy</h3><p>Buy a listing with one click. The mod checks the item and price first, and asks again if it costs twice the usual price or is badly worn.</p></article>
-<article class="feature"><h3>Trade history</h3><p>See what you paid for an item, also in its tooltip, so you know where to price it.</p></article>
-<article class="feature"><h3>Sold notifications</h3><p>A short note says what sold and for how much. What sold while you were offline shows when you next open the auction house.</p></article>
+<article class="feature"><h3>Trade history</h3><p>See what you paid for an item, also in its tooltip, so you know where to price it. Click an entry to see what it costs now.</p></article>
+<article class="feature"><h3>Listed, then sold</h3><p>What you put up for sale says Listed until it sells, and a short note tells you for how much. What sold while you were offline shows when you next open the auction house.</p></article>
 </div>
+</section>
+<section class="section" id="items">
+<h2>Every item beside your inventory</h2>
+<p>Open your inventory or a container and every Exiles item is listed next to it. Click one for its stats, its recipe with what you already carry, where to get it and what it is needed for.</p>
+<div class="pair items"><div><div class="grid">
+<article class="feature"><h3>Tabs</h3><p>Show only weapons, materials, tools, food or another kind of item.</p></article>
+<article class="feature"><h3>Favourites</h3><p>Press <code>A</code> on an item to keep it in a tab of its own.</p></article>
+<article class="feature"><h3>Find it in a chest</h3><p>Double-click the search, and matching items in your inventory or a chest stand out.</p></article>
+<article class="feature"><h3>Room for your minimap</h3><p>The list flows around the minimap and your other panels, whichever corner they are in.</p></article>
+</div><img class="shot" width="1150" height="720" loading="lazy" src="https://raw.githubusercontent.com/intechscripted/ExileUtilities/main/docs/previews/item-list.png" alt="The item list beside the inventory, with one item open"><p class="caption">One click on an item opens its card.</p></div><figure><img class="shot" width="338" height="1080" loading="lazy" src="https://raw.githubusercontent.com/intechscripted/ExileUtilities/main/docs/previews/item-tabs.png" alt="The item list with its tabs, below a minimap in the top right corner"><figcaption class="caption">The list makes room for the minimap.</figcaption></figure></div>
 </section>
 <section class="section" id="features">
 <h2>More features</h2>
 <div class="grid">
-<article class="feature"><h3>In-game wiki &amp; item list</h3><p>Hover over an item and press U for its wiki page. Every Exiles item is listed beside your inventory, and tooltips show recipes and known mob drops.</p></article>
+<article class="feature"><h3>In-game wiki &amp; tooltips</h3><p>Hover over an item and press U for its wiki page. Tooltips show recipes and known mob drops.</p></article>
 <article class="feature"><h3>Custom chat tabs &amp; filters</h3><p>Organise messages with keyword, username and category rules. Hide unwanted messages, configure alerts and scroll back through the last 10,000 messages.</p></article>
 <article class="feature"><h3>Pinned crafts</h3><p>Pin what you want to craft to your screen and see what you still need, step by step.</p></article>
 <article class="feature"><h3>MineBounds website map</h3><p>Press F7 to open the map from the MineBounds website inside the game, with your live position.</p></article>
 <article class="feature"><h3>Player utilities</h3><p>Right-click a chat name to open player actions, copy the username or save a private note.</p></article>
 <article class="feature"><h3>Event &amp; custom timers</h3><p>Track Elder Mines and your own countdowns on screen. A mine can become your waypoint from 1 minute to 1 hour before it opens.</p></article>
 <article class="feature"><h3>Join &amp; reconnect</h3><p>Join MineBounds straight from the title screen, and reconnect on its own after a wait you choose.</p></article>
-<article class="feature"><h3>Settings &amp; shortcuts</h3><p>Open <code>/eu settings</code> to change the map, timers, tooltips, chat and keys. A new install on the same computer starts with your settings and waypoints.</p></article>
+<article class="feature"><h3>Your settings stay</h3><p>A new install or modpack on the same computer starts with your settings and waypoints.</p></article>
 </div>
 <img class="shot" width="1000" loading="lazy" src="https://raw.githubusercontent.com/intechscripted/ExileUtilities/main/docs/screenshots/ingame-wiki.jpg" alt="ExileUtilities in-game MineBounds wiki opened over Minecraft gameplay">
 <p class="caption">The in-game wiki. See feature demonstrations and screenshots in the <a href="https://github.com/intechscripted/ExileUtilities#features">GitHub README</a>.</p>
+</section>
+<section class="section" id="settings">
+<h2>Settings you can search</h2>
+<p>Type <code>/eu settings</code> and search for what you want to change, or pick a section. Every key of the mod is in one place, and you can see when a key is already used for something else.</p>
+<img class="shot" width="1130" height="678" loading="lazy" src="https://raw.githubusercontent.com/intechscripted/ExileUtilities/main/docs/previews/settings.png" alt="The settings with the search at the top and the sections on the left">
 </section>
 <section class="section" id="install">
 <h2>Installation</h2>
