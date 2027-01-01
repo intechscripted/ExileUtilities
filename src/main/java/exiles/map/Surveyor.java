@@ -46,9 +46,10 @@ public final class Surveyor {
     }
 
     /** True in the main world, where the map applies. */
-    static boolean here(Minecraft mc) {
-        return mc.player != null && mc.level != null && exiles.pins.MapSupport.own() && mc.level.dimension() == Level.OVERWORLD
-                && MineBoundsWorld.onServer() && !MineBoundsWorld.lobby(mc.level);
+    static boolean here(Minecraft mc) { return exiles.pins.MapSupport.own() && mainWorld(mc); }
+    /** The same, also while another map mod is in use. */
+    static boolean mainWorld(Minecraft mc) {
+        return mc.player != null && mc.level != null && mc.level.dimension() == Level.OVERWORLD && MineBoundsWorld.onServer() && !MineBoundsWorld.lobby(mc.level);
     }
     /** The world's surface. It can be looked at from the lobby as well. */
     static Terrain land() {

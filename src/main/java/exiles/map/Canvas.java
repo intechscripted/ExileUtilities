@@ -183,6 +183,10 @@ final class Canvas {
     void draw(GuiGraphicsExtractor g, int left, int top, int right, int bottom, double fromX, double fromY, double toX, double toY, int color) {
         if (view != null) picture.map(g, new org.joml.Matrix3x2f(g.pose()), left, top, right, bottom, fromX, fromY, toX, toY, grade != FLAT && Math.abs((toX - fromX) / (right - left) - 1) > 0.002, color);
     }
+    /** The same turned around one of its pixels. */
+    void spin(GuiGraphicsExtractor g, int left, int top, int right, int bottom, double cx, double cy, double homeX, double homeY, double step, double yaw) {
+        if (view != null) picture.spin(g, left, top, right, bottom, cx, cy, homeX, homeY, step, yaw);
+    }
     /** The rough picture as this camera sees it. Everything in it moves as its height says, so nothing leans over while the map turns. */
     void turned(GuiGraphicsExtractor g, View camera, int color) {
         if (view == null || range == null) return;

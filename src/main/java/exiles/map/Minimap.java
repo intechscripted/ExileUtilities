@@ -24,7 +24,6 @@ public final class Minimap {
     private static final int SIDE = 112, PAD = 40, TEXT = 17;
     private static final int EDGE = 0xFF0D1418, RIM = 0xFF43565F, SHINE = 0xFF66CABB, FOG = 0xFF1C2B34;
     private static final Canvas canvas = new Canvas();
-    private static long turnedAt;
 
     /** Changes the minimap while a menu is open. */
     public static final HudMenu.Piece PIECE = new HudMenu.Piece() {
@@ -132,18 +131,18 @@ public final class Minimap {
         Terrain cave = live ? Surveyor.cave() : null, terrain = cave != null ? cave : Surveyor.land();
         // Under a roof, a view from above shows the way.
         boolean deep = data.tilted && cave == null;
-        double yaw = deep ? View.ASIDE : data.turning ? Math.PI - Math.toRadians(look) : 0;
+        boolean turns = data.turning && !deep;
+        double yaw = deep ? View.ASIDE : turns ? Math.PI - Math.toRadians(look) : 0;
         // From the side, one thread draws it from time to time while the player walks.
         if (deep) canvas.follow(terrain, new View(feet.x, feet.z, scale, yaw, View.TILTED, feet.y, side, side), false, PAD, 1);
         else {
-            var want = new View(feet.x, feet.z, scale, yaw, View.FLAT, Math.round(feet.y / 8) * 8, side + 2 * PAD, side + 2 * PAD);
+            // The picture always has the north at the top, and the graphics card turns it. Painting a new one for every angle would make its edges flicker.
+            // For that it has finer pixels, and a square one reaches into the corners.
+            int fine = turns && side <= 450 ? 2 : 1, room = PAD * fine, size = (turns && !round ? (int) Math.ceil(side * 1.4143) : side) * fine + 2 * room;
+            var want = new View(feet.x, feet.z, scale * fine, 0, View.FLAT, Math.round(feet.y / 8) * 8, size, size);
             var before = canvas.view();
-            long now = System.nanoTime();
-            boolean fits = before != null && before.scale() == want.scale() && before.width() == want.width()
-                    && Math.abs(before.left(feet.x, feet.z) - before.width() / 2.0) < PAD * 0.6 && Math.abs(before.top(feet.x, feet.y, feet.z) - before.height() / 2.0) < PAD * 0.6;
-            // While turning, 40 pictures in a second look smooth.
-            if (fits && (before.sameAngle(want) || now - turnedAt < 25_000_000L)) want = before;
-            else turnedAt = now;
+            if (before != null && before.scale() == want.scale() && before.width() == want.width() && before.sameAngle(want)
+                    && Math.abs(before.left(feet.x, feet.z) - before.width() / 2.0) < room * 0.6 && Math.abs(before.top(feet.x, feet.y, feet.z) - before.height() / 2.0) < room * 0.6) want = before;
             canvas.want(terrain, want);
         }
         var shown = canvas.view();
@@ -153,6 +152,13 @@ public final class Minimap {
         if (shown == null) {
             if (round) for (var s : slices) g.fill(left + s[0], top + s[1], left + side - s[0], top + s[2], FOG);
             else g.fill(left, top, left + side, top + side, FOG);
+        } else if (turns && shown.yaw() == 0 && shown.tilt() == View.FLAT) {
+            double homeX = shown.left(feet.x, feet.z), homeY = shown.top(feet.x, feet.y, feet.z), step = shown.scale() / scale;
+            if (round) for (var s : slices) canvas.spin(g, left + s[0], top + s[1], left + side - s[0], top + s[2], left + middle, top + middle, homeX, homeY, step, yaw);
+            else canvas.spin(g, left, top, left + side, top + side, left + middle, top + middle, homeX, homeY, step, yaw);
+            // Everything on it follows the player in the same frame.
+            shown = new View(feet.x, feet.z, scale, yaw, View.FLAT, feet.y, side, side);
+            pins(g, mc, shown, feet, left + middle, top + middle, 1, middle, round, gui);
         } else {
             double ratio = scale / shown.scale(), fromX = Math.round(shown.left(feet.x, feet.z) - middle / ratio), fromY = Math.round(shown.top(feet.x, feet.y, feet.z) - middle / ratio);
             if (round) for (var s : slices) canvas.draw(g, left + s[0], top + s[1], left + side - s[0], top + s[2], fromX + s[0] / ratio, fromY + s[1] / ratio, 1 / ratio);
@@ -183,7 +189,7 @@ public final class Minimap {
             if (Math.abs(pin.x() - feet.x) * ratio * view.scale() > middle * 2 || Math.abs(pin.z() - feet.z) * ratio * view.scale() > middle * 2) continue;
             var at = placer.at(pin.x() + 0.5, pin.y(), pin.z() + 0.5);
             double dx = at[0] - cx, dy = at[1] - cy;
-            if (round ? dx * dx + dy * dy <= room * room : Math.abs(dx) <= room && Math.abs(dy) <= room) Markers.icon(g, pin.icon(), pin.tint(), (int) at[0], (int) at[1], small);
+            if (round ? dx * dx + dy * dy <= room * room : Math.abs(dx) <= room && Math.abs(dy) <= room) Markers.icon(g, pin.icon(), pin.tint(), (int) Math.round(at[0]), (int) Math.round(at[1]), small);
         }
         var target = DestinationGuide.current();
         if (target == null) return;

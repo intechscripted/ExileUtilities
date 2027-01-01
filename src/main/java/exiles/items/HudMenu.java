@@ -123,6 +123,8 @@ public final class HudMenu {
             });
         });
     }
+    /** Where the panels are right now, so that the item list can go around them. */
+    static List<TimerHud.Panel> shown(Screen s, Minecraft mc) { return PIECES.stream().filter(piece -> piece.shown).map(piece -> piece.panel(mc, s.width, s.height)).toList(); }
     private static boolean usable(Screen screen) { return screen instanceof AbstractContainerScreen<?> && !(screen instanceof CreativeModeInventoryScreen); }
     private static void store() {
         for (var piece : PIECES)

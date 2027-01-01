@@ -33,6 +33,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /** The searchable list of every item beside the inventory, and the panel that explains the item you click. */
@@ -41,11 +42,35 @@ public final class ItemBrowser {
     private record Hit(double x, double y, double w, double h, String item, List<Component> tip, Runnable click, Runnable pin) {
         boolean contains(double mx, double my) { return mx >= x && mx < x + w && my >= y && my < y + h; }
     }
-    private record Grid(int x, int y, int columns, int rows) {
+    /** The list flows around the panels in away, such as the minimap. Head has the pages and tabs, foot the search. */
+    record Grid(int x, int y, int columns, Box head, boolean tabs, Box foot, List<Box> cells, List<Box> away) {
         int width() { return columns * CELL; }
-        boolean contains(double mx, double my) { return mx >= x - 3 && my >= 0; }
+        boolean contains(double mx, double my) { return mx >= x - 3 && my >= 0 && away.stream().noneMatch(box -> box.contains(mx, my)); }
     }
-    private record Box(int x, int y, int w, int h) {}
+    record Box(int x, int y, int w, int h) {
+        boolean contains(double mx, double my) { return mx >= x && mx < x + w && my >= y && my < y + h; }
+        boolean meets(int left, int top, int width, int height) { return left < x + w && left + width > x && top < y + h && top + height > y; }
+    }
+    /** What a tab lists: every item, the favourites, or some kinds. */
+    private enum Tab {
+        ALL("All items", ""), STARS("Favourites", ""),
+        WEAPONS("Weapons", "alchemists_sword", "Melee Weapon", "Ranged Weapon", "Magic Weapon", "Ammunition"),
+        ARMOR("Plating & weaves", "reinforcement_golden_plating", "Plating", "Weave"),
+        FOOD("Potions & food", "concentrated_archery_potion", "Buff", "Healing", "Booster"),
+        MATERIALS("Materials", "advanced_thread", "Material"),
+        TOOLS("Tools & usables", "backpack", "Utility", "Single Use"),
+        TRADE("Trade & quests", "ancient_coins", "Trader's Goods", "Market Goods", "Objective"),
+        COLLECTION("Collectibles", "pet_egg_tortoise", "Pet", "Trading Card", "Outfit");
+        final String label, icon;
+        final List<String> kinds;
+        Tab(String label, String icon, String... kinds) { this.label = label; this.icon = icon; this.kinds = List.of(kinds); }
+        /** From what the search found, those that belong here. */
+        List<ItemBook.Item> of(List<ItemBook.Item> all) {
+            if (this == ALL) return all;
+            if (this == STARS) return Favourites.all().stream().map(ItemBook.ITEMS::get).filter(new HashSet<>(all)::contains).toList();
+            return all.stream().filter(item -> kinds.contains(item.kind())).toList();
+        }
+    }
     /** Where drawing happens. The panel is drawn from 0, 0 at its own size. */
     private record View(int x, int y, double zoom) {
         boolean over(Hit hit, GuiGraphicsExtractor g) { return hit.contains((g.mouseX() - x) / zoom, (g.mouseY() - y) / zoom); }
@@ -53,15 +78,20 @@ public final class ItemBrowser {
     }
     private static final View WHOLE = new View(0, 0, 1);
     private static final int CELL = 18, PANEL = 190, TABS = 20, MOST_COLUMNS = 16;
-    private static final int TITLE = 0xFF86DACE, TEXT = CraftHud.TEXT, DIM = CraftHud.DIM, EDGE = 0xFF66CABB, BACK = 0xF2131B21, BOX = 0xFF1E2A31;
+    private static final int TITLE = 0xFF86DACE, TEXT = CraftHud.TEXT, DIM = CraftHud.DIM, MARK = 0xFFFFDA87, EDGE = 0xFF66CABB, BACK = 0xF2131B21, BOX = 0xFF1E2A31;
 
-    private static KeyMapping recipeKey;
+    private static KeyMapping recipeKey, starKey;
     private static Screen screen;
     private static EditBox search;
     private static final List<Hit> hits = new ArrayList<>();
     private static Hit hover;
     private static String query = "", results;
-    private static List<ItemBook.Item> found = ItemBook.SORTED;
+    private static List<ItemBook.Item> found = ItemBook.SORTED, listed = ItemBook.SORTED;
+    private static Tab tab = Tab.ALL, listedTab;
+    private static List<String> listedStars;
+    /** The items in the open menu that match the search stand out. A double click on the search switches it. */
+    private static boolean marking;
+    private static long searchClicked;
     private static int page, pages = 1;
     private static Grid grid;
     private static TimerHud.Panel panel;
@@ -80,6 +110,7 @@ public final class ItemBrowser {
 
     public static void register(KeyMapping.Category category) {
         recipeKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.exileutilities.itemrecipe", InputConstants.KEY_R, category), KeyMappingContext.IN_SCREEN);
+        starKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.exileutilities.itemfavorite", InputConstants.KEY_A, category), KeyMappingContext.IN_SCREEN);
         ScreenEvents.AFTER_INIT.register((mc, opened, width, height) -> {
             if (!(opened instanceof AbstractContainerScreen<?>) || opened instanceof CreativeModeInventoryScreen || !CombatHud.on(mc) || !wanted(opened)) return;
             screen = opened;
@@ -116,6 +147,16 @@ public final class ItemBrowser {
                     String id = hovered(s);
                     if (id == null) id = ItemBook.of(ItemWiki.hoveredStack(s, mc));
                     if (id != null) { show(id, underMouse(s)); return false; }
+                }
+                if (starKey.matches(event) && !event.repeat()) {
+                    String id = hovered(s), slot = id == null ? ItemBook.of(ItemWiki.hoveredStack(s, mc)) : null;
+                    if (id != null || slot != null) {
+                        String done = Favourites.toggle(id != null ? id : slot);
+                        mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
+                        // In the list one sees the star itself.
+                        if (id == null) say(done);
+                        return false;
+                    }
                 }
                 return true;
             });
@@ -208,8 +249,16 @@ public final class ItemBrowser {
         boolean inPanel = panel != null && panel.contains(event.x(), event.y());
         if (!inPanel && grid != null && search.isMouseOver(event.x(), event.y())) {
             search.setFocused(true);
+            long now = System.nanoTime();
             if (event.isRightMouse()) search.setValue("");
-            else search.onClick(event, false);
+            else if (event.isLeftMouse() && searchClicked != 0 && now - searchClicked < 350_000_000L) {
+                marking = !marking;
+                searchClicked = 0;
+                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
+            } else {
+                if (event.isLeftMouse()) searchClicked = now;
+                search.onClick(event, false);
+            }
             return true;
         }
         search.setFocused(false);
@@ -241,8 +290,10 @@ public final class ItemBrowser {
         // Active effects are drawn beside the inventory.
         if (s instanceof InventoryScreen inventory && inventory.showsActiveEffects() && !mc.player.getActiveEffects().isEmpty())
             right += s.width - right - 2 >= 120 ? 122 : 34;
-        grid = layout(s.width, s.height, right + 6);
+        var away = HudMenu.shown(s, mc).stream().map(at -> new Box(at.left() - 6, at.top() - 6, at.width() + 12, at.height() + 12)).toList();
+        grid = layout(s.width, s.height, right + 6, away);
         g.nextStratum();
+        if (grid != null && marking && !query.isBlank()) mark(s, g, left, access.exilesTop());
         if (grid != null) grid(g, mc.font);
         else search.setFocused(false);
         panel = shown == null ? null : place(s.width, s.height, left, right, access.exilesWidth());
@@ -268,11 +319,73 @@ public final class ItemBrowser {
         if (hover.item() != null) g.setComponentTooltipForNextFrame(mc.font, tooltip(hover, mc), mx, my);
         else if (!hover.tip().isEmpty()) g.setComponentTooltipForNextFrame(mc.font, hover.tip(), mx, my);
     }
-    /** Null when there is no room beside the menu. Leaves space for the panel on wide screens. */
-    static Grid layout(int width, int height, int left) {
+    /** Null when there is no room beside the menu. Leaves space for the panel on wide screens, and goes around what is in the way. */
+    static Grid layout(int width, int height, int left, List<Box> panels) {
+        var grid = layout(width, height, left, panels, true);
+        // On a small screen with a large minimap, the items need the room of the tabs. The name of the tab then switches it.
+        return grid != null ? grid : layout(width, height, left, panels, false);
+    }
+    private static Grid layout(int width, int height, int left, List<Box> panels, boolean tabs) {
         int space = width - 4 - left, reserved = space - PANEL - TABS - 8;
-        int columns = Math.min(MOST_COLUMNS, (reserved >= 8 * CELL ? reserved : space) / CELL), rows = (height - 48) / CELL;
-        return columns < 4 || rows < 3 ? null : new Grid(width - 4 - columns * CELL, 24, columns, rows);
+        int columns = Math.min(MOST_COLUMNS, (reserved >= 8 * CELL ? reserved : space) / CELL), w = columns * CELL, x = width - 4 - w;
+        if (columns < 4) return null;
+        var away = panels.stream().filter(box -> box.meets(x - 3, 0, width - x + 3, height)).toList();
+        // At the top, or else right below something that leaves too little room there.
+        Box head = null, foot = null;
+        for (int y : java.util.stream.IntStream.concat(java.util.stream.IntStream.of(4), away.stream().mapToInt(box -> Math.max(4, box.y() + box.h()))).sorted().toArray()) {
+            var room = free(x, w, y, tabs ? headHeight(w) : 20, away);
+            if (room != null && tabs) room = free(x, w, y, headHeight(room.w()), away);
+            if (room == null || room.w() < Math.min(w, 108)) continue;
+            head = new Box(room.x(), y, room.w(), tabs ? headHeight(room.w()) : 20);
+            break;
+        }
+        for (int up : java.util.stream.IntStream.concat(java.util.stream.IntStream.of(20), away.stream().mapToInt(box -> Math.max(20, height - box.y() + 16))).sorted().toArray())
+            if (foot == null) foot = foot(x, w, height - up, away);
+        if (head == null || foot == null) return null;
+        int top = head.y() + head.h();
+        var cells = new ArrayList<Box>();
+        for (int y = top; y + CELL <= foot.y() - 2; y += CELL) for (int c = 0; c < columns; c++) {
+            int cx = x + c * CELL, cy = y;
+            if (away.stream().noneMatch(box -> box.meets(cx, cy, CELL, CELL))) cells.add(new Box(cx, cy, CELL, CELL));
+        }
+        return cells.size() < 8 ? null : new Grid(x, top, columns, head, tabs, foot, List.copyOf(cells), away);
+    }
+    private static Box foot(int x, int w, int y, List<Box> away) {
+        var room = free(x, w, y, 16, away);
+        return room == null || room.w() < Math.min(w, 90) ? null : room;
+    }
+    /** The pages, and below them as many rows of tabs as the width needs. */
+    private static int headHeight(int width) { return 20 + Math.ceilDiv(Tab.values().length, Math.max(1, width / CELL)) * CELL + 3; }
+    /** The widest part of a row that no panel covers, or null. */
+    private static Box free(int x, int w, int y, int h, List<Box> away) {
+        Box best = null;
+        int from = x;
+        var inWay = away.stream().filter(box -> box.meets(x, y, w, h)).sorted(Comparator.comparingInt(Box::x)).toList();
+        for (int i = 0; i <= inWay.size(); i++) {
+            int to = i == inWay.size() ? x + w : Math.min(x + w, inWay.get(i).x());
+            if (to - from > (best == null ? 0 : best.w())) best = new Box(from, y, to - from, h);
+            if (i < inWay.size()) from = Math.max(from, inWay.get(i).x() + inWay.get(i).w());
+        }
+        return best;
+    }
+
+    private static ItemStack[] marked = new ItemStack[0];
+    private static boolean[] matches = new boolean[0];
+    private static String markedFor;
+    /** Darkens the slots of the open menu that the search does not find. */
+    private static void mark(Screen s, GuiGraphicsExtractor g, int left, int top) {
+        var slots = ((AbstractContainerScreen<?>) s).getMenu().slots;
+        if (marked.length != slots.size() || !query.equals(markedFor)) { marked = new ItemStack[slots.size()]; matches = new boolean[slots.size()]; markedFor = query; }
+        for (int i = 0; i < slots.size(); i++) {
+            var slot = slots.get(i);
+            if (!slot.isActive()) continue;
+            var stack = slot.getItem();
+            // Working out which item this is takes a while, so only do it for new stacks.
+            if (stack != marked[i]) { marked[i] = stack; matches[i] = ItemBook.matches(stack, query); }
+            int x = left + slot.x, y = top + slot.y;
+            if (matches[i]) g.outline(x - 1, y - 1, CELL, CELL, MARK);
+            else g.fill(x, y, x + 16, y + 16, 0xB0101418);
+        }
     }
     private static TimerHud.Panel place(int width, int height, int left, int right, int menuWidth) {
         int size = PanelSize.fit(card.size(), PANEL + TABS + 6, 118, width, height);
@@ -288,35 +401,89 @@ public final class ItemBrowser {
     }
 
     private static void grid(GuiGraphicsExtractor g, Font font) {
-        if (!query.equals(results)) { results = query; found = ItemBook.search(query); }
-        int size = grid.columns() * grid.rows();
-        pages = Math.max(1, Math.ceilDiv(found.size(), size));
+        if (!query.equals(results) || tab != listedTab || tab == Tab.STARS && listedStars != Favourites.all()) {
+            if (!query.equals(results)) found = ItemBook.search(query);
+            results = query;
+            listedTab = tab;
+            listedStars = Favourites.all();
+            listed = tab.of(found);
+        }
+        int size = grid.cells().size();
+        pages = Math.max(1, Math.ceilDiv(listed.size(), size));
         page = Math.clamp(page, 0, pages - 1);
-        int x = grid.x(), width = grid.width();
-        button(g, font, x, 4, 16, "<", "Previous page", () -> turn(-1));
-        button(g, font, x + width - 16, 4, 16, ">", "Next page", () -> turn(1));
-        g.centeredText(font, (page + 1) + " / " + pages, x + width / 2, 8, TEXT);
-        if (found.isEmpty()) g.centeredText(font, "No items found", x + width / 2, 40, DIM);
-        for (int i = 0; i < size && page * size + i < found.size(); i++) {
-            var item = found.get(page * size + i);
-            int cx = x + i % grid.columns() * CELL, cy = grid.y() + i / grid.columns() * CELL;
+        var head = grid.head();
+        button(g, font, head.x(), head.y(), 16, "<", "Previous page", () -> turn(-1));
+        button(g, font, head.x() + head.w() - 16, head.y(), 16, ">", "Next page", () -> turn(1));
+        String count = (page + 1) + " / " + pages, name = cut(font, tab.label, head.w() - 46 - font.width(count));
+        int across = font.width(name) + 8 + font.width(count), tx = head.x() + (head.w() - across) / 2;
+        g.text(font, name, tx, head.y() + 4, tab == Tab.STARS ? MARK : TITLE, true);
+        g.text(font, count, tx + across - font.width(count), head.y() + 4, TEXT, true);
+        if (grid.tabs()) tabs(g, font, head);
+        else view.put(new Hit(head.x() + 18, head.y(), head.w() - 36, 16, null, List.of(Component.literal("Click: next tab")), () -> { tab = Tab.values()[(tab.ordinal() + 1) % Tab.values().length]; page = 0; }, null));
+        if (listed.isEmpty()) nothing(g, font);
+        for (int i = 0; i < size && page * size + i < listed.size(); i++) {
+            var item = listed.get(page * size + i);
+            int cx = grid.cells().get(i).x(), cy = grid.cells().get(i).y();
             if (item.id().equals(shown)) g.fill(cx, cy, cx + CELL, cy + CELL, 0x8066CABB);
             item(g, cx + 1, cy + 1, item.id());
             if (CraftPins.get(item.id()) != null) g.fill(cx + 13, cy + 1, cx + 17, cy + 5, 0xFFFFDA87);
+            if (tab != Tab.STARS && Favourites.has(item.id())) star(g, font, cx + 1, cy + 1);
         }
-        int y = screen.height - 20;
+        int x = grid.foot().x(), y = grid.foot().y(), width = grid.foot().w();
         search.setX(x);
         search.setY(y);
+        search.setTextColor(marking ? MARK : 0xFFE0E0E0);
         if (search.getWidth() != width - 20) {
             search.setWidth(width - 20);
             search.setHint(Component.literal(font.plainSubstrByWidth("Search, @kind, #about", width - 28)));
         }
         search.extractRenderState(g);
+        if (marking) g.outline(x - 1, y - 1, width - 18, 18, MARK);
+        if (!search.isFocused()) view.put(new Hit(x, y, width - 20, 16, null, List.of(Component.literal(marking ? "Double-click: stop highlighting" : "Double-click: highlight matching items in this menu"),
+                Component.literal("Right-click: clear").withColor(DIM)), null, null));
         button(g, font, x + width - 16, y, 16, "⚙", "Item list settings", () -> {
             var mc = Minecraft.getInstance();
             mc.player.closeContainer();
             mc.gui.setScreen(UtilitySettingsScreen.items());
         });
+    }
+    private static void tabs(GuiGraphicsExtractor g, Font font, Box head) {
+        int perRow = head.w() / CELL, i = 0;
+        for (var next : Tab.values()) {
+            int x = head.x() + i % perRow * CELL, y = head.y() + 19 + i / perRow * CELL;
+            i++;
+            int size = next.of(found).size();
+            var tip = new ArrayList<Component>(List.of(Component.literal(next.label), Component.literal(size == 1 ? "1 item" : size + " items").withColor(DIM)));
+            if (next.kinds.size() > 1) tip.add(Component.literal(String.join(", ", next.kinds)).withColor(DIM));
+            if (next == Tab.STARS) tip.add(Component.literal(starKey.getTranslatedKeyMessage().getString() + " on an item adds or removes it").withColor(DIM));
+            var hit = new Hit(x, y, CELL, CELL, null, tip, () -> { tab = next; page = 0; }, null);
+            view.put(hit);
+            boolean here = tab == next, over = view.over(hit, g);
+            g.fill(x + 1, y, x + CELL - 1, y + CELL - 1, here ? 0xFF2C4048 : over ? 0xFF25343C : 0xC01A242A);
+            if (here) g.fill(x + 1, y + CELL - 2, x + CELL - 1, y + CELL, next == Tab.STARS ? MARK : EDGE);
+            if (next == Tab.ALL) for (int n = 0; n < 9; n++) g.fill(x + 4 + n % 3 * 4, y + 3 + n / 3 * 4, x + 6 + n % 3 * 4, y + 5 + n / 3 * 4, here || over ? TEXT : DIM);
+            else if (next == Tab.STARS) g.centeredText(font, "★", x + CELL / 2, y + 4, MARK);
+            else ItemBook.icon(g, next.icon, x + 1, y);
+        }
+    }
+    /** Says why the list is empty, and where the search did find something. */
+    private static void nothing(GuiGraphicsExtractor g, Font font) {
+        boolean stars = tab == Tab.STARS && Favourites.all().isEmpty();
+        String text = stars ? "No favourites yet. Point at an item and press " + starKey.getTranslatedKeyMessage().getString() + ", or open it and click its star." : tab == Tab.ALL || found.isEmpty() ? "No items found" : "Nothing in this tab";
+        // Below a panel at the top, where the whole width is free.
+        int w = grid.width() - 8, y = grid.cells().getFirst().y() + 6;
+        for (var box : grid.away()) if (box.meets(grid.x(), y, grid.width(), 50)) y = box.y() + box.h() + 6;
+        for (var line : font.split(Component.literal(text), w)) { g.text(font, line, grid.x() + 4, y, DIM, false); y += 10; }
+        if (tab != Tab.ALL && !found.isEmpty() && !query.isBlank()) button(g, font, grid.x() + 4, y + 4, Math.min(w, 110), "Show all (" + found.size() + ")", "", () -> { tab = Tab.ALL; page = 0; });
+    }
+    /** A small star in the corner of a favourite. */
+    private static void star(GuiGraphicsExtractor g, Font font, int x, int y) {
+        g.nextStratum();
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(.5F, .5F);
+        g.text(font, "★", 0, 0, MARK, true);
+        g.pose().popMatrix();
     }
     /** An item icon that opens the panel, or pins the craft with a right-click. */
     private static void item(GuiGraphicsExtractor g, int x, int y, String id) {
@@ -361,6 +528,7 @@ public final class ItemBrowser {
         lines.addAll(LootDisplay.sources(id));
         String hint = (hit.tip().isEmpty() ? "Click: details" : hit.tip().getFirst().getString()) + (ItemBook.RECIPES.containsKey(id) ? " · Right-click: " + (CraftPins.get(id) == null ? "pin craft" : "unpin") : "");
         lines.add(Component.literal(hint).withColor(0x7F9399));
+        lines.add(Component.literal(starKey.getTranslatedKeyMessage().getString() + ": " + (Favourites.has(id) ? "remove from favourites" : "add to favourites")).withColor(0x7F9399));
         lines.add(Component.literal(ItemWiki.keyName(false) + ": wiki · " + ItemWiki.keyName(true) + ": auctions").withColor(0x7F9399));
         return lines;
     }
@@ -383,9 +551,12 @@ public final class ItemBrowser {
         // Clicks on empty parts of the panel must not reach the list below it.
         view.put(new Hit(0, 0, PANEL, tall, null, List.of(), null, null));
         ItemBook.icon(g, shown, x, y + 7);
-        g.text(font, cut(font, item.name(), w - 40), x + 21, y + 6, item.color(), true);
-        g.text(font, cut(font, item.subtitle(), w - 40), x + 21, y + 17, DIM, false);
+        g.text(font, cut(font, item.name(), w - 58), x + 21, y + 6, item.color(), true);
+        g.text(font, cut(font, item.subtitle(), w - 58), x + 21, y + 17, DIM, false);
         button(g, font, PANEL - 20, y + 5, 16, "x", "Close", ItemBrowser::close);
+        boolean starred = Favourites.has(shown);
+        button(g, font, PANEL - 39, y + 5, 16, "", starred ? "Remove from favourites" : "Add to favourites", () -> Favourites.toggle(shown));
+        g.centeredText(font, starred ? "★" : "☆", PANEL - 31, y + 9, starred ? MARK : TEXT);
         int by = y + 29;
         button(g, font, x, by, 34, "Wiki", "Open the wiki page", () -> ItemWiki.openItem(screen, mc, shown, false));
         button(g, font, x + 37, by, 52, "Auctions", "Search the auction house", () -> ItemWiki.openItem(screen, mc, shown, true));

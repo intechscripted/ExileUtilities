@@ -24,7 +24,21 @@ final class Markers {
     }
     /** The order in which tools/map_icons.py draws them. */
     private static final List<String> NAMES = List.of(("a b c d e f g h i j k l m n o p q r s t u v w x y z hostile safe boss special elder crafting campfire "
-            + "npc npc-buy npc-sell npc-special flight portal spawn pin flag death player").split(" "));
+            + "npc npc-buy npc-sell npc-special flight portal spawn pin flag death player "
+            + "house star heart crown sword pickaxe shield chest coin gem key potion book fish tree warning").split(" "));
+    /** One that the player can choose for a waypoint. Those that are only a shape take its colour. */
+    record Choice(String id, String label, int icon, boolean shape) {}
+    static final List<Choice> CHOICES = choices();
+    private static List<Choice> choices() {
+        var all = new ArrayList<Choice>();
+        for (String id : "pin flag star heart house crown sword pickaxe shield chest coin gem key potion book fish tree warning death".split(" ")) all.add(choice(id, id, true));
+        for (String id : "hostile:Hostile camp,safe:Safe camp,boss:Boss,special:Special mine,elder:Elder mine,crafting:Crafting table,campfire:Campfire,npc:Person,npc-buy:Merchant,npc-sell:Shop,npc-special:Special person,flight:Flight point,portal:Portal,spawn:Spawn".split(","))
+            all.add(choice(id.substring(0, id.indexOf(':')), id.substring(id.indexOf(':') + 1), false));
+        for (char c = 'a'; c <= 'z'; c++) all.add(choice("" + c, "" + c, false));
+        return List.copyOf(all);
+    }
+    private static Choice choice(String id, String label, boolean shape) { return new Choice(id, id.equals("death") ? "Skull" : label.substring(0, 1).toUpperCase(Locale.ROOT) + label.substring(1), NAMES.indexOf(id), shape); }
+    static Choice choice(String id) { return CHOICES.stream().filter(c -> c.id.equals(id)).findFirst().orElse(CHOICES.getFirst()); }
     static final Identifier ICONS = Identifier.fromNamespaceAndPath("exiles_utilities", "textures/gui/map_icons.png");
     static final int PIN = NAMES.indexOf("pin"), FLAG = NAMES.indexOf("flag"), DEATH = NAMES.indexOf("death"), PLAYER = NAMES.indexOf("player");
     /** What is drawn later covers the rest. */
@@ -53,7 +67,8 @@ final class Markers {
     static int layerIcon(String layer) { return NAMES.indexOf(layer.equals("mines") ? "a" : layer.equals(MapBook.OWN) ? "pin" : layer); }
 
     static Marker of(MapBook.Point p) {
-        return new Marker(p.name(), p.death() ? "You died here" : "Your waypoint", MapBook.OWN, 0xFF000000 | p.color(), p.death() ? DEATH : PIN, p.death() ? -1 : 0xFF000000 | p.color(),
+        var choice = choice(p.icon());
+        return new Marker(p.name(), p.death() ? "You died here" : "Your waypoint", MapBook.OWN, 0xFF000000 | p.color(), p.death() ? DEATH : choice.icon, p.death() || !choice.shape ? -1 : 0xFF000000 | p.color(),
                 p.x(), p.y(), p.z(), null, p, null);
     }
 

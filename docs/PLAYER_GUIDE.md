@@ -1,13 +1,13 @@
 # ExileUtilities player guide
 
-> Version 1.15.1 · Minecraft 26.4.1 · Fabric client mod for MineBounds Exiles
+> Version 1.16.0 · Minecraft 26.4.1 · Fabric client mod for MineBounds Exiles
 
 [Installation](#installation) · [Keybinds](#keybinds) · [Wiki and auction](#wiki-and-auction) · [Items and crafting](#items-and-crafting) · [Timers](#timers) · [Chat and players](#chat-and-players) · [Map and waypoints](#map-and-waypoints) · [Commands](#command-reference)
 
 ## Installation
 
 1. Install Minecraft **26.4.1**, Java **25+**, Fabric Loader **0.20.1+**, and Fabric API for this Minecraft version.
-2. Download `ExileUtilities-1.15.1.jar` from the [release assets](https://github.com/intechscripted/ExileUtilities/releases). Close Minecraft, remove older ExileUtilities JARs and place the new JAR in your instance's `mods` folder. The waypoint helper is bundled; remove a separately installed `exiles-shared-waypoints-1.0.0.jar`.
+2. Download `ExileUtilities-1.16.0.jar` from the [release assets](https://github.com/intechscripted/ExileUtilities/releases). Close Minecraft, remove older ExileUtilities JARs and place the new JAR in your instance's `mods` folder. The waypoint helper is bundled; remove a separately installed `exiles-shared-waypoints-1.0.0.jar`.
 3. Launch Fabric, press **Join MineBounds Exiles** on the title screen, and run `/eu settings`. The button connects straight away and can be switched off under **General**.
 
 The embedded wiki and website map require 64-bit Windows and the [Microsoft Edge WebView2 Runtime (Evergreen x64)](https://developer.microsoft.com/microsoft-edge/webview2/consumer/). You do not need Visual Studio installed to use these features. The Exiles map and minimap are built in and need neither of these. Other map mods are optional. ExileUtilities supports **Xaero's Minimap 26.6.4** with or without **Xaero's World Map 1.47.5**, and **Charted 0.4.2+26.4**. If Charted is installed it must be that exact version.
@@ -17,27 +17,31 @@ The embedded wiki and website map require 64-bit Windows and the [Microsoft Edge
 | Default | Action |
 | --- | --- |
 | `M` | Open the Exiles map (`N` with Xaero's World Map or Charted) |
-| `B` | Save a waypoint where you stand (unbound with another map mod) |
+| `K` | Quick pin: save a waypoint where you stand at once |
+| `B` | Add a waypoint here, with a name, colour and icon (with Xaero's or Charted: while you use this mod's map) |
 | `[` and `]` | Zoom the minimap out and in |
 | `F7` | Open the website map |
 | `F8` | Open the in-game wiki |
 | `U` | Look up a hovered item in the wiki |
 | `J` | Show the auction prices of a hovered item |
 | `R` | Show the recipe of a hovered item in the item list |
-| `Left Ctrl` | Hold to show tooltip parts in toggled mode |
+| `A` | Add a hovered item to your favourites, or remove it |
+| `Left Ctrl` | Hold to show tooltip parts set to **Hold a key** |
 | Unbound | Utility settings, next chat tab, previous chat tab |
 
-Rebind keys in `/eu settings` > **General** > **Keys**, or Minecraft **Options > Controls > Key Binds > ExileUtilities**.
+Rebind keys in `/eu settings` > **Keys**, which also tells you when a key is used for something else, or Minecraft **Options > Controls > Key Binds > ExileUtilities**.
 
 ## Wiki and auction
 
 - Hover an inventory or container item or a supported `/unlocks` card and press **U**. Follow linked ingredients and click **Back** to revisit the recipe. Press Esc or click outside the panel to close it.
 - Press **F8** for the wiki home. Type part of a name after `/eu wiki`, select a suggestion with the arrow keys and use Tab to complete it. The bundled lookup index contains 900 items, 117 mobs and 5 boss guides. Use `mob:cod` to disambiguate the mob Cod.
-- Switch the wiki and auction keys for items on or off under **Item list** in `/eu settings`, and the F7 and F8 keys under **Website**.
+- In `/eu settings`, switch the wiki key for items on or off under **Item list**, the auction key under **Auction house**, and the F7 and F8 keys under **Website**.
 
 ### Auction house
 
-Point at an item in the auction house, your inventory or the item list and press **J**, or use `/eu ah <item>`. The mod reads the listings of that item in the background and shows them around the server's menu. Esc cancels a search.
+Click a listing in the auction house, press **J** on an item there, in your inventory or in the item list, or use `/eu ah <item>`. The mod reads the listings of that item in the background and shows them around the server's menu. Esc cancels a search.
+
+The server's own page for a listing opens when you hold **Shift** while you click. To always open it, switch **Price check on click** off.
 
 - **Price check** shows the usual, cheapest and average price of one, the number of listings, how many were listed in the last 24 hours and when the newest was. The bar compares the listing you picked with the usual price.
 - **Cheapest** and **Most recent** list the same listings in two orders. **Each** is the price of one and **You pay** is the price of the whole pile. Green rows cost less than usual, and the outlined row is the one you picked. Turn pages with the arrows or the mouse wheel.
@@ -45,20 +49,23 @@ Point at an item in the auction house, your inventory or the item list and press
 - **Refresh** the menu with the round arrow at its top left. The round arrow in the price check looks up the item again, and listings that were not there before are marked **NEW**.
 - **Piles** in the main menu show the price of each one under the total.
 - **Durability** is shown on worn items, such as **Dur 60%**.
-- **History**, to the left of the menu, lists what you bought and sold with the price of one. Use **All**, **Bought** and **Sold** to choose, and press **J** on an entry to check its price now. The tooltip of an item you bought says **You paid** and how much. The history is kept on your computer for each account and holds the last 500 trades.
+- **History**, to the left of the menu, lists what you have for sale, bought and sold, with the price of one and the newest first. Use **All**, **Bought** and **Sold** to choose, and click an entry to check its price now. What you put up for sale says **Listed** under **All**. It changes to **Sold** when the server announces the sale, or else the next time you open the auction house. The tooltip of an item you bought says **You paid** and how much. The history is kept on your computer for each account and holds the last 500 trades.
 - **Sold notification:** a note at the top right says what sold and for how much. When the server announces a sale you see it at once. Otherwise the mod notices it the next time you open the auction house: if your number of listings has changed, it looks through **My Listings** once. Listings you cancel do not count. A listing that ended without a buyer cannot be told apart from a sale, and something that sold before the mod saw it is listed as **Unknown item**.
 
-Switch **Auction price lists**, **Quick buy button** and **Sold notification** on or off under **Item list** in `/eu settings`. With the lists off, or when the screen has no room for them, **J** fills in the server's own search instead.
+Switch **Price lists**, **Quick buy button**, **Price check on click** and **Sold notification** on or off under **Auction house** in `/eu settings`. With the lists off, or when the screen has no room for them, **J** fills in the server's own search instead.
 
 ## Items and crafting
 
 ### Item list
 
-Every Exiles item is listed at the right of your inventory and of container menus. Use the arrows or the mouse wheel to change page. The list hides when the screen has no room for it.
+Every Exiles item is listed at the right of your inventory and of container menus. Use the arrows or the mouse wheel to change page. The list flows around the minimap and your other panels, and hides when the screen has no room for it.
 
 - **Search** by name. `@bow`, `@rare` and other words after `@` match the kind or rarity, `#boomer` matches merchants, mobs and materials, and `@craftable` lists everything with a recipe. Right-click the search box to clear it.
+- **Tabs** above the list show one kind of item: weapons, plating and weaves, potions and food, materials, tools, trade and quest items, or collectibles. The search looks inside the tab you are in.
+- **Favourites:** press **A** on an item, or click the star on its card, to add or remove it. They are in the tab with the star.
+- **Highlight:** double-click the search box to make matching items in your inventory or a chest stand out. Double-click it again to stop.
 - **Click** an item for its stats, its recipe with what you already carry, where to get it, what it is needed for and where to make it. Items inside the panel can be clicked too, and the tabs that then appear on its left edge are the way back to the items you came from. Opening another item from the list starts over. Esc closes the panel.
-- **Move or resize the item card:** drag it by any empty part, such as its title, and drag the square at its bottom corner to resize it from 50% to 200%. **Item list > Item card place and size > Reset** puts it back.
+- **Move or resize the item card:** drag it by any empty part, such as its title, and drag the square at its bottom corner to resize it from 50% to 200%. **Item list > Item card > Reset** puts it back.
 - **Click a place** in the panel, such as a crafting table, to set a waypoint there. It shows the distance and the direction from where you look. This needs Xaero's Minimap or Charted.
 - **Right-click** a craftable item to pin or unpin its craft.
 - **U** opens the wiki page and **J** searches auctions for the item under the mouse. **R** opens the recipe of an item in your inventory.
@@ -78,7 +85,7 @@ Pin a craft from the item list or with `/eu craft <item>`. The panel on your scr
 
 ### Item tooltips
 
-Tooltips can show three extra parts: the **runed crafting recipe**, what the item is **needed for**, and the mobs it is **dropped by**. Each coloured mob name indicates that mob's drop tier for the item. In `/eu settings` > **Item tooltips**, set each part to **Shown**, **Toggled** (only while you hold the key, Left Ctrl by default) or **Hidden**. `/eu combat inspect <mob>` lists a mob's known drops in chat.
+Tooltips can show three extra parts: the **runed crafting recipe**, what the item is **needed for**, and the mobs it is **dropped by**. Each coloured mob name indicates that mob's drop tier for the item. In `/eu settings` > **Item tooltips**, set each part to **Shown**, **Hold a key** (Left Ctrl by default) or **Hidden**. `/eu combat inspect <mob>` lists a mob's known drops in chat.
 
 ## Timers
 
@@ -99,14 +106,14 @@ You can also change both in `/eu settings` > **General**. **Back to Server List*
 
 ## Chat and players
 
-Open `/eu settings` > **Chat & players** for Chat manager, Player utilities, and Map & navigation.
+Open `/eu settings` > **Chat & players** to switch each part on or off. **Rules, tabs and notebook** there leads to Chat manager, Player utilities, and Map & navigation.
 
 ### Chat tabs and timestamps
 
 - Click a tab above chat; a plain-text draft stays in the input when switching. The selected tab is underlined, unread matches have a count, and arrows page through tabs.
 - **All** includes locally filtered messages. **General** applies hide rules and tab rules that remove matches. Custom tabs can overlap; one message may match several. The Guild tab recognises the guild-channel tag, not public messages from guildmates.
 - Use **Chat manager > Edit and reorder tabs** to create, edit or reorder tabs, including the built-in Trading, Guild, Private Messages and Events tabs. Enable **Show timestamps** in a rule and save it. All and General have their own switches. Timestamps are off by default and show local 24-hour arrival time.
-- Chat preferences set how many messages are kept (**Messages kept**, 10–50,000; default 10,000). They are kept until you close the game. History may follow you across instances in a session; older messages keep their styling, but their actions become inactive.
+- **Messages kept** under **Chat & players** sets how many messages are kept (10–50,000; default 10,000). They are kept until you close the game. History may follow you across instances in a session; older messages keep their styling, but their actions become inactive.
 
 ### Filters and alerts
 
@@ -146,26 +153,27 @@ The map and minimap are new in 1.14.0 and still in beta. The whole world comes w
 | Click an icon | Show its details on the left |
 | Double-click an icon or any spot | Make it your waypoint, in place of the one you had |
 | Right-click the map | Set a waypoint there, save one, or copy the coordinates |
+| `K` or `B` | Save what is under the mouse, at once or after choosing a name, colour and icon |
 
-- **Search** finds places, mobs, items and ores. Click a drop or ore in the details to see every place that has it.
+- **Search** finds places, mobs, items and ores. Click a drop or ore in the details to see every place that has it. Details open beside the search results.
 - **Map Layers** shows or hides each kind of place. Right-click a layer to see only that one. **My crafts** shows the camps and merchants that have what your pinned crafts still need.
-- **Waypoints** at the top, or `/eu waypoints`, lists your destination, saved waypoints and last deaths. **Edit** changes the name, coordinates and colour. You can paste all three numbers into one box, and an empty Y uses the height of the land. **Undo** brings back what you deleted last.
-- **Areas** light up under your mouse when you zoom in, and while the details of a place are open. Click the map to close the details.
+- **Waypoints** at the top, or `/eu waypoints`, lists your destination, saved waypoints and last deaths. **Edit** changes the name, coordinates, colour and icon. Choose one of the icons of the map or a shape that takes your colour. You can paste all three numbers into one box, and an empty Y uses the height of the land. **Undo** brings back what you deleted last.
+- **Areas** light up under your mouse. Until you move it, the area you are in does. The other areas turn darker once you zoom in, and while the details of a place are open. Click the map to close the details.
 - **Elder Mines** show their countdown on the map.
 
 Under **/eu settings > Map & minimap**:
 
-- **3D quality:** **High** is sharp while the map moves, and works the graphics card harder. **Low** is simpler while it moves. Standing still, both look the same.
-- **Near leaves:** see-through or solid trees close up in the 3D map.
-- **You are:** your head or an arrow as your marker.
-- **Shape, View, Turns with you, Coordinates, Places and Cave view** change the minimap. Zoom it with `[` and `]`, and move or resize it with **Place and size** or by dragging it in your inventory.
+- **Quality while it moves:** **High** is sharp while the 3D map moves, and works the graphics card harder. **Low** is simpler while it moves. Standing still, both look the same.
+- **Trees up close:** see-through or solid trees close up in the 3D map.
+- **You are shown as:** your head or an arrow.
+- **Shape, View, Turn with me, Coordinates, Places and Cave view** change the minimap. **Turn with me** needs the 2D view. Zoom it with `[` and `]`, and move or resize it with **Place and size** or by dragging it in your inventory.
 - **Map to use** appears with Xaero's or Charted installed. They stay your map until you choose **ExileUtilities**, and then their minimap is hidden on Exiles. Other servers keep theirs.
 
 The map never shows other players.
 
 ### Path line
 
-When you have a destination, a line on the ground shows a way on foot around walls, cliffs and deep drops. It also shows on the minimap and the map, including Xaero's and Charted. The mod remembers the ground you have been to and finds the way over it. Dashes on the map lead straight over places you have not visited yet; the line continues there once you get close. Switch **Path on ground** and **Path on maps** on or off under **/eu settings > Waypoints**.
+When you have a destination, a line on the ground shows a way on foot around walls, cliffs and deep drops. It also shows on the minimap and the map, including Xaero's and Charted. The mod remembers the ground you have been to and finds the way over it. Dashes on the map lead straight over places you have not visited yet; the line continues there once you get close. Switch **Path on the ground** and **Path on maps** on or off under **/eu settings > Waypoints**.
 
 ### Website map
 

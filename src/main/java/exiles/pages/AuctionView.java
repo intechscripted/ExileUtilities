@@ -53,7 +53,7 @@ record AuctionView(Map<Button, ClickEvent> buttons, Sort sort, String query, int
     }
     private static final String OWN = "Yours";
     private static final Pattern AGE = Pattern.compile("(\\d{1,9})([smhdw])"), PRICE = Pattern.compile("[\\d,]{1,24}"), PAGE = Pattern.compile("([\\d,]{1,9})/([\\d,]{1,9})"), USED = Pattern.compile("(\\d{1,4}) of \\d{1,4} listing slots"),
-            BY = Pattern.compile("(?:by (\\S+)|(Yours))(?: - (.+?)(?: ago)?)?");
+            BY = Pattern.compile("(?:by (\\S+)|(Yours))(?: - (.+?)(?: ago)?)?"), SINCE = Pattern.compile("Listed (just now|\\d{1,9}[smhdw])\\b.*"), TAKE = Pattern.compile("\\W*click to take back\\W*");
 
     /** A page of the list that everyone sees, and not the player's own listings or a purchase. */
     boolean browse() { return sort != null && buttons.containsKey(Button.SEARCH); }
@@ -124,9 +124,12 @@ record AuctionView(Map<Button, ClickEvent> buttons, Sort sort, String query, int
         String name = null, seller = "", age = "";
         for (String text : texts) {
             var by = BY.matcher(text);
+            var since = SINCE.matcher(text);
             if (PRICE.matcher(text).matches()) price = number(text);
             else if (by.matches()) { seller = by.group(1) == null ? OWN : by.group(1); age = by.group(3) == null ? "" : by.group(3); }
-            else name = text;
+            // The page of the player's own listings says it in other words.
+            else if (since.matches()) { seller = OWN; age = since.group(1); }
+            else if (!TAKE.matcher(text).matches()) name = text;
         }
         if (price < 0 || name == null) return null;
         int count = Math.max(1, item.count());

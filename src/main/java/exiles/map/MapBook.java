@@ -17,8 +17,9 @@ import net.fabricmc.loader.api.FabricLoader;
 
 /** The player's own waypoints and how the map and minimap look, kept in one file. */
 public final class MapBook {
-    /** The colour is RGB. A death point is made by the mod itself. */
-    public record Point(String name, int x, int y, int z, int color, boolean death) {
+    /** The colour is RGB. A death point is made by the mod itself. The icon is one of Markers.CHOICES, or null for the usual pin. */
+    public record Point(String name, int x, int y, int z, int color, boolean death, String icon) {
+        public Point(String name, int x, int y, int z, int color, boolean death) { this(name, x, y, z, color, death, null); }
         boolean at(int x, int y, int z) { return this.x == x && this.y == y && this.z == z; }
     }
 
@@ -125,6 +126,19 @@ public final class MapBook {
         if (!point.death() && data.points.stream().anyMatch(p -> !p.death() && p.at(point.x(), point.y(), point.z()))) return "This coordinate already has a waypoint.";
         data.points.add(point);
         return save();
+    }
+    static final int PIN_COLOR = 0x66CABB;
+    /** The name of the next quick pin. */
+    static String nextPin() {
+        int last = 0;
+        for (var p : data.points) if (p.name().matches("Pin \\d{1,6}")) last = Math.max(last, Integer.parseInt(p.name().substring(4)));
+        return "Pin " + (last + 1);
+    }
+    /** Saves a waypoint at once and shows the player's own ones. */
+    static String pin(String name, int x, int y, int z) {
+        String error = add(new Point(name, x, y, z, PIN_COLOR, false));
+        if (error.isEmpty() && !shown(OWN)) show(OWN, true);
+        return error;
     }
     static String replace(Point old, Point next) {
         int at = data.points.indexOf(old);

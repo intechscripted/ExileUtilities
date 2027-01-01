@@ -49,8 +49,8 @@ final class Shade {
     private Shade() {}
     private static Identifier name(String path) { return Identifier.fromNamespaceAndPath("exiles_utilities", path); }
 
-    /** One area stands out by this much, from 0 to 1, and its border glows this strongly. It takes the place of another one, and the change is from 0 to 1. */
-    static int area(int number, int before, double change, double much, double glow) { return whole(much) << 24 | (before << 4 | number) << 16 | whole(glow) << 8 | whole(change); }
+    /** One area stands out by this much, from 0 to 1, the rest gets this much darker, and its border glows this strongly. It takes the place of another one, and the change is from 0 to 1. */
+    static int area(int number, int before, double change, double much, double dark, double glow) { return (int) Math.ceil(Math.clamp(much, 0, 1) * 15) << 28 | (int) Math.round(Math.clamp(dark, 0, 1) * 15) << 24 | (before << 4 | number) << 16 | whole(glow) << 8 | whole(change); }
     /** For a rough picture: whether it stays clear where it does not know what is there. This takes the last bit of the glow. */
     static int gaps(int color, boolean on) { return color & ~0x100 | (on ? 0x100 : 0); }
     private static int whole(double part) { return (int) Math.round(Math.clamp(part, 0, 1) * 255); }
@@ -95,6 +95,19 @@ final class Shade {
         if (count == 0) return;
         var setup = TextureSetup.singleTexture(texture, RenderSystem.getSamplerCache().getClampToEdge(soft ? FilterMode.LINEAR : FilterMode.NEAREST));
         ((GuiInside) g).exilesState().addGuiElement(new Squares(MAP, setup, pose, all, count, color, bounds));
+    }
+
+    /** A part of the screen that shows a turned piece of a picture. The places in the picture belong to the left top, left bottom, right bottom and right top corner. */
+    private record Leaning(GuiPipeline pipeline, TextureSetup textureSetup, Matrix3x2fc pose, int left, int top, int right, int bottom, float[] at, ScreenRectangle bounds) implements GuiElementRenderState {
+        @Override public ScreenRectangle scissorArea() { return null; }
+        @Override public void buildVertices(VertexConsumer to) {
+            for (int i = 0; i < 4; i++) to.addVertexWith2DPose(pose, i < 2 ? left : right, i == 0 || i == 3 ? top : bottom).setUv(at[i * 2], at[i * 2 + 1]).setColor(EVEN);
+        }
+    }
+    static void leaning(GuiGraphicsExtractor g, GpuTextureView texture, int left, int top, int right, int bottom, float[] at) {
+        var pose = new Matrix3x2f(g.pose());
+        ((GuiInside) g).exilesState().addGuiElement(new Leaning(MAP, TextureSetup.singleTexture(texture, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)), pose, left, top, right, bottom, at,
+                new ScreenRectangle(left, top, right - left, bottom - top).transformMaxBounds(pose).intersection(everywhere(g))));
     }
 
     /** Light that rises from the ground and fades. Each piece has both ends of its foot. */

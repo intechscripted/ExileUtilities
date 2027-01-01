@@ -75,9 +75,29 @@ public final class CraftPlanCheck {
         expect("nothing", ItemBook.search("zzzz").isEmpty(), true);
 
         // The list leaves room for the panel on wide screens and hides when there is none.
-        expect("too narrow", ItemBrowser.layout(320, 240, 260), null);
-        var grid = ItemBrowser.layout(960, 540, 574);
-        expect("room for the panel", grid != null && ItemBrowser.layout(1280, 720, 734) != null, true);
+        expect("too narrow", ItemBrowser.layout(320, 240, 260, List.of()), null);
+        var grid = ItemBrowser.layout(960, 540, 574, List.of());
+        expect("room for the panel", grid != null && ItemBrowser.layout(1280, 720, 734, List.of()) != null, true);
+        // It flows around the minimap, wherever that is, and stays in reach of the mouse everywhere else.
+        for (int[] size : new int[][]{{960, 540, 574}, {640, 360, 414}, {480, 270, 334}}) {
+            int full = ItemBrowser.layout(size[0], size[1], size[2], List.of()).cells().size();
+            for (int mx = size[2]; mx <= size[0] - 118; mx += 9) for (int my = 6; my <= size[1] - 135; my += 9) {
+                var map = new ItemBrowser.Box(mx - 6, my - 6, 124, 141);
+                var around = ItemBrowser.layout(size[0], size[1], size[2], List.of(map));
+                if (around == null) throw new AssertionError("no list beside a map at " + mx + ", " + my + " of " + size[0]);
+                var parts = new java.util.ArrayList<>(around.cells());
+                parts.add(around.head());
+                parts.add(around.foot());
+                for (int i = 0; i < parts.size(); i++) {
+                    var a = parts.get(i);
+                    if (a.x() < 0 || a.y() < 0 || a.x() + a.w() > size[0] || a.y() + a.h() > size[1]) throw new AssertionError("outside the screen: " + a);
+                    if (map.meets(a.x(), a.y(), a.w(), a.h())) throw new AssertionError("covers the map: " + a);
+                    for (int k = i + 1; k < parts.size(); k++) if (parts.get(k).meets(a.x(), a.y(), a.w(), a.h())) throw new AssertionError("covers itself: " + a + " " + parts.get(k));
+                }
+                expect("the map can be dragged", around.contains(mx + 50, my + 50), false);
+                expect("fewer items", around.cells().size() <= full, true);
+            }
+        }
 
         // Facing south (+z): west (-x) is to the right.
         expect("ahead", Math.round(ItemBrowser.turn(0, 10, 0)), 0L);

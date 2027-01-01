@@ -1,4 +1,4 @@
-ExileUtilities 1.15.1
+ExileUtilities 1.16.0
 MineBounds Exiles | Player guide
 
 INSTALL AND GET STARTED
@@ -6,7 +6,7 @@ INSTALL AND GET STARTED
 Use Minecraft 26.4.1, Java 25 or later, Fabric Loader 0.20.1 or later,
 and Fabric API for Minecraft 26.4.1.
 
-1. Download ExileUtilities-1.15.1.jar from Assets on the v1.15.1 GitHub
+1. Download ExileUtilities-1.16.0.jar from Assets on the v1.16.0 GitHub
    release.
 2. Close Minecraft and replace the previous ExileUtilities JAR in your
    instance's mods folder. The waypoint helper comes in this JAR, so
@@ -27,19 +27,22 @@ installed because the player radar and locator lock depends on it.
 DEFAULT KEYBINDS
 
   M           Open the Exiles map. N with Xaero's World Map or Charted.
-  B           Save a waypoint here. Unbound with another map mod.
+  K           Quick pin: save a waypoint here at once.
+  B           Add a waypoint here, with a name, colour and icon. With
+              Xaero's or Charted, while you use this mod's map.
   [ and ]     Zoom the minimap out and in.
   F7          Open the website map.
   F8          Open the wiki.
   U           Open the hovered item or supported /unlocks card in the wiki.
   J           Show auction prices for the hovered item or /unlocks card.
   R           Show the recipe of the hovered item in the item list.
-  Left Ctrl   Hold to show tooltip parts in toggled mode.
+  A           Add the hovered item to your favourites, or remove it.
+  Left Ctrl   Hold to show tooltip parts set to Hold a key.
   Unbound     Open utility settings.
   Unbound     Next chat tab.
   Unbound     Previous chat tab.
 
-Rebind these from /eu settings > General > Keys or from Minecraft's
+Rebind these from /eu settings > Keys or from Minecraft's
 Options > Controls > Key Binds > ExileUtilities.
 
 EXILES MAP AND MINIMAP (BETA)
@@ -55,16 +58,17 @@ Xaero's World Map or Charted is installed.
   Click an icon              Show its details on the left.
   Double-click               Make that place your waypoint.
   Right-click the map        Set or save a waypoint, or copy coordinates.
+  K or B                     Save what is under the mouse.
 
 Search for places, mobs, items and ores. Map Layers shows or hides each
 kind of place. My crafts shows where to get what your pinned crafts still
 need. Waypoints at the top, or /eu waypoints, lists what you saved. Edit
-changes the name, coordinates and colour of a waypoint. Areas light up under
-your mouse when you zoom in. Elder Mines show their countdown on the map.
+changes the name, coordinates, colour and icon of a waypoint. Areas light up
+under your mouse, and the others turn darker once you zoom in. Elder Mines show their countdown on the map.
 The map never shows other players.
 
-In /eu settings > Map & minimap, choose 3D quality High for the sharpest
-moving map or Low for less work for the graphics card. The minimap can be
+In /eu settings > Map & minimap, set Quality while it moves to High for
+the sharpest moving map or Low for less work for the graphics card. The minimap can be
 round or square, 3D or 2D, and turn with you. With Xaero's or Charted
 installed, they stay your map until you change Map to use.
 
@@ -111,8 +115,10 @@ Wiki and website map
   to the live wiki finder.
 
 Auction house
-  Press J over an item, or run /eu ah with its name. Its prices appear
-  around the server's auction menu. Press Esc to cancel a search.
+  Click a listing, press J over an item, or run /eu ah with its name.
+  Hold Shift while you click to open the server's own page instead.
+  Its prices appear around the server's auction menu. Press Esc to cancel
+  a search.
 
   Price check    The usual, cheapest and average price of one, and how far
                  the listing is below or above the usual price.
@@ -122,18 +128,19 @@ Auction house
                  item and price are the same. If it costs at least twice
                  the usual price, or less than 75% of its durability is
                  left, the button asks OK? first.
-  History        What you bought and sold, to the left of the menu. Items
-                 you bought also show You paid in their tooltip.
+  History        What you have listed, bought and sold, to the left of the
+                 menu. Click an entry to check its price now. Items you
+                 bought also show You paid in their tooltip.
   Sold note      Says what sold and for how much. If the server does not
                  announce a sale, you see it when you next open /ah.
   Round arrows   The one on the menu loads the newest listings. The one in
                  the price check searches again and marks NEW listings.
 
-  Switch the price lists, the quick buy button and the sold
-  notification on or off in /eu settings > Item list.
+  Switch the price lists, the quick buy button, the price check on click
+  and the sold notification on or off in /eu settings > Auction house.
 
-  Switch the wiki and auction keys for items off in /eu settings > Item
-  list, and the F7 and F8 keys in /eu settings > Website.
+  In /eu settings, switch the wiki key for items off under Item list, the
+  auction key under Auction house, and the F7 and F8 keys under Website.
 
 DIRECTION ARROW
 
@@ -199,7 +206,12 @@ container menus. Change page with the arrows or the mouse wheel.
 Search by name. Words after @ match the kind or rarity, as in @bow or
 @rare. Words after # match merchants, mobs and materials, as in #boomer.
 @craftable lists everything with a recipe. Right-click the search box to
-clear it.
+clear it. Double-click it to make matching items in your inventory or a
+chest stand out, and again to stop.
+
+Tabs above the list show one kind of item. Press A on an item, or click
+the star on its card, to keep it in the tab with the star. The list flows
+around the minimap and your other panels.
 
 Click an item for its stats, recipe, where to get it, what it is needed
 for and where to make it. Click a place to set a waypoint there. Tabs on
@@ -235,8 +247,8 @@ ITEM TOOLTIPS
 
 Tooltips can show the runed crafting recipe, what the item is needed for
 and the mobs that drop it. The colour of each mob name shows the drop
-tier for that item. Set each part to Shown, Toggled or Hidden in /eu
-settings > Item tooltips. Toggled shows it only while you hold Left Ctrl.
+tier for that item. Set each part to Shown, Hold a key or Hidden in /eu
+settings > Item tooltips. The key is Left Ctrl.
 Use /eu combat inspect to list a mob's drops and their tiers in chat.
 
 MINE TIMERS
@@ -271,8 +283,9 @@ another place.
 
 CHAT, PLAYER NOTES AND CHAT COORDINATES
 
-Open /eu settings > Chat & players to find Chat manager, Player utilities,
-and Map & navigation.
+Open /eu settings > Chat & players to switch each part on or off. Rules,
+tabs and notebook there leads to Chat manager, Player utilities, and Map
+& navigation.
 
 Chat tabs and timestamps
   Click a tab above the chat input. A plain-text draft stays in the
@@ -294,7 +307,7 @@ Chat tabs and timestamps
   Every timestamp switch starts off. Times show local 24-hour arrival
   time.
 
-  Chat preferences sets how many messages are kept, from 10 to 50,000
+  Messages kept sets how far back you can scroll, from 10 to 50,000
   (10,000 by default), until you close the game. History can follow you across instances during the
   game session. Earlier instance messages keep their text styling and
   their actions become inactive.

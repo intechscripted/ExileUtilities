@@ -134,6 +134,13 @@ public final class ItemBook {
         var words = query.toLowerCase(Locale.ROOT).replace('’', '\'').trim().split("\\s+");
         return SORTED.stream().filter(item -> Arrays.stream(words).allMatch(word -> matches(item, word))).toList();
     }
+    /** The same search for an item in a menu. Something that is not from Exiles is found by its name. */
+    static boolean matches(ItemStack stack, String query) {
+        if (stack.isEmpty()) return false;
+        var words = query.toLowerCase(Locale.ROOT).replace('’', '\'').trim().split("\\s+");
+        String id = of(stack), name = stack.getHoverName().getString().replace('’', '\'');
+        return Arrays.stream(words).allMatch(word -> has(name, word) || id != null && matches(ITEMS.get(id), word));
+    }
     private static boolean matches(Item item, String word) {
         if (word.startsWith("@")) {
             String kind = word.substring(1);

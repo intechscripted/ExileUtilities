@@ -47,7 +47,8 @@ public final class MapScreen extends Screen {
         final MapBook.Point old;
         final int x, y, z;
         int color;
-        Form(MapBook.Point old, int x, int y, int z, int color) { this.old = old; this.x = x; this.y = y; this.z = z; this.color = color; }
+        String icon;
+        Form(MapBook.Point old, int x, int y, int z, int color) { this.old = old; this.x = x; this.y = y; this.z = z; this.color = color; this.icon = Markers.choice(old == null ? null : old.icon()).id(); }
     }
 
     private static final int[] SWATCHES = {0xE86450, 0xF7B955, 0xFFE58A, 0x6CC46A, 0x66CABB, 0x58B4E8, 0x7F8CFF, 0xB57BE0, 0xF08CC0, 0xE9F1F4};
@@ -67,9 +68,15 @@ public final class MapScreen extends Screen {
     private int area, before;
     private boolean lit;
     private double glow, change = 1;
+    /** Whether the other areas are darker, and by how much right now. */
+    private boolean dims;
+    private double dark;
     /** The area under the mouse, and since when. */
     private int pointed;
     private long pointedSince;
+    /** Where the mouse was when the map opened, and whether it has moved since. */
+    private double[] from;
+    private boolean moved;
     private final List<Hit> hits = new ArrayList<>();
     private EditBox search, name;
     /** X, Y and Z of the waypoint that is being written. */
@@ -88,7 +95,11 @@ public final class MapScreen extends Screen {
     private Form form;
     /** The right-click menu as left, top, x, y, z, or null. */
     private int[] menu;
-    private int scroll, content, bodyTop, bodyBottom;
+    /** A panel whose contents can be scrolled. The left edge is where it was last, or -1 while it is not open. */
+    private static final class Pane { int left = -1, scroll, content, top, bottom; }
+    /** The list or the search results, and the details of a place. They are side by side while both are open. */
+    private final Pane list = new Pane(), info = new Pane();
+    private double mouseX, mouseY;
     private int pressed = -1;
     /** What was under the mouse when its button went down. A click lasts longer than one frame. */
     private Marker grabbed;
@@ -270,6 +281,7 @@ public final class MapScreen extends Screen {
         double passed = Math.min(0.1, (now - lastFrame) / 1e9), part = 1 - Math.exp(-passed * 14);
         lastFrame = now;
         glow = Math.clamp(glow + (lit ? passed : -passed) / 0.22, 0, 1);
+        dark = Math.clamp(dark + (lit && dims ? passed : -passed) / 0.22, 0, 1);
         change = Math.min(1, change + passed / 0.25);
         if (scale != goalScale) {
             // Keep the mouse anchor even on the final sub-pixel zoom step. Otherwise the
@@ -327,7 +339,7 @@ public final class MapScreen extends Screen {
     private void searched(String text) {
         if (text.equals(query)) return;
         query = text;
-        scroll = 0;
+        list.scroll = 0;
         menu = null;
         var words = text.toLowerCase(Locale.ROOT).replace('’', '\'').strip().split("\\s+");
         if (text.isBlank()) { rows = List.of(); matches = Set.of(); return; }
@@ -374,14 +386,15 @@ public final class MapScreen extends Screen {
         var player = Surveyor.here(minecraft) ? minecraft.player : null;
         return player == null ? Math.hypot(m.x() - x, m.z() - z) : Math.hypot(m.x() + 0.5 - player.getX(), m.z() + 0.5 - player.getZ());
     }
-    private boolean searching() { return !query.isBlank() && search.isFocused(); }
+    /** The results stay beside the details of a place, until those are closed. */
+    private boolean searching() { return !query.isBlank() && form == null && (search.isFocused() || selected != null); }
 
     private void select(Marker m, boolean travel) {
         selected = m;
         form = null;
         name.setVisible(false);
         for (var box : spot) box.setVisible(false);
-        scroll = 0;
+        info.scroll = 0;
         menu = null;
         setFocused(null);
         if (m != null && travel) focus(m.x() + 0.5, m.y(), m.z() + 0.5, Math.max(goalScale, 1.2 * gui()));
@@ -393,6 +406,7 @@ public final class MapScreen extends Screen {
     }
     private void find(String title, List<Marker> places) {
         listing = false;
+        list.scroll = 0;
         finding = new Finding(title, places.stream().sorted(Comparator.comparingDouble(this::away)).toList());
         select(null, false);
         fit(places);
@@ -401,7 +415,6 @@ public final class MapScreen extends Screen {
         form = next;
         menu = null;
         selected = null;
-        scroll = 0;
         name.setVisible(true);
         name.setValue(next.old == null ? "" : next.old.name());
         for (var box : spot) box.setVisible(true);
@@ -440,7 +453,7 @@ public final class MapScreen extends Screen {
         int[] at = spot();
         if (at == null) return;
         var old = form.old;
-        var point = new MapBook.Point(label, at[0], at[1], at[2], form.color, false);
+        var point = new MapBook.Point(label, at[0], at[1], at[2], form.color, false, form.icon);
         boolean moved = at[0] != form.x || at[2] != form.z, leads = old != null && leadsTo(Markers.of(old));
         String error = old == null ? MapBook.add(point) : MapBook.replace(old, point);
         if (!error.isEmpty()) { say(error); return; }
@@ -548,19 +561,27 @@ public final class MapScreen extends Screen {
         }
         return true;
     }
-    /** The area of the place whose details are open stands out from the rest. Without one, it is the area under the mouse, once the map is near enough. */
+    /**
+     * The area of the place whose details are open stands out and the rest gets darker. Without one, it is the area under the mouse, and the rest
+     * only gets darker once the map is near enough. Until the mouse has moved, it is the area the player is in.
+     */
     private void light(boolean onMap, double px, double py) {
-        int next = 0;
+        if (from == null) from = new double[]{px, py};
+        else if (!moved) moved = Math.hypot(px - from[0], py - from[1]) > 3 * gui();
+        boolean close = goalScale / gui() > (dims ? 0.85 : 0.9);
+        int next = area;
         if (selected != null) next = pointed = Areas.number(selected.x(), selected.z());
-        else if (goalScale / gui() > (lit ? 0.85 : 0.9)) {
-            // It stays while the map moves and while the mouse is on a panel.
-            if (!onMap || pressed != -1 || menu != null) return;
+        else if (!moved) next = pointed = Surveyor.here(minecraft) ? Areas.number(minecraft.player.getBlockX(), minecraft.player.getBlockZ()) : 0;
+        // It stays while the map moves, while the mouse is on a panel, and past the edge of the world.
+        else if (onMap && pressed == -1 && menu == null) {
             var land = ground(px, py);
-            next = Areas.number(land[0], land[2]);
+            int under = Areas.number(land[0], land[2]);
             long now = System.nanoTime();
-            if (next != pointed) { pointed = next; pointedSince = now; }
-            if (now - pointedSince < 90_000_000L) return;
+            if (under != pointed) { pointed = under; pointedSince = now; }
+            if (under != 0 && now - pointedSince >= 90_000_000L) next = under;
         }
+        // Somewhere else on the map, all of it stays bright.
+        dims = selected != null || close && next != 0 && inSight(next);
         lit = next != 0;
         if (next == 0 || next == area) return;
         if (glow <= 0) { before = next; change = 1; }
@@ -568,10 +589,18 @@ public final class MapScreen extends Screen {
         else { if (change > 0.5) before = area; change = 0; }
         area = next;
     }
+    private boolean inSight(int area) {
+        var camera = camera();
+        for (int i = 0; i < 100; i++) {
+            var at = camera.ground((i % 10 + 0.5) / 10 * wide(), (i / 10 + 0.5) / 10 * tall(), base);
+            if (Areas.number((int) Math.floor(at[0]), (int) Math.floor(at[1])) == area) return true;
+        }
+        return false;
+    }
     @Override public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
         var hit = at(mx, my);
         if (hit != null || search.isMouseOver(mx, my)) {
-            if (mx < LEFT + COLUMN + 2) scroll = Math.clamp(scroll - Math.round(vertical * 24), 0, Math.max(0, content - (bodyBottom - bodyTop)));
+            for (var pane : List.of(list, info)) if (pane.left >= 0 && mx >= pane.left && mx < pane.left + COLUMN) pane.scroll = Math.clamp(pane.scroll - Math.round(vertical * 24), 0, Math.max(0, pane.content - (pane.bottom - pane.top)));
             return true;
         }
         zoom(Math.pow(1.3, vertical), mx * gui(), my * gui());
@@ -606,6 +635,10 @@ public final class MapScreen extends Screen {
         }
 
         if (MapKeys.closes(event)) { onClose(); return true; }
+        if (form == null && (MapKeys.pins(event) || MapKeys.adds(event)) && at(mouseX, mouseY) == null && !search.isMouseOver(mouseX, mouseY)) {
+            pinned(MapKeys.pins(event));
+            return true;
+        }
         double step = 90 * gui() / scale;
         if (event.isLeft() || event.isRight() || event.isUp() || event.isDown()) {
             double across = event.isRight() ? step : event.isLeft() ? -step : 0, down = (event.isDown() ? step : event.isUp() ? -step : 0) / Math.sin(tilt);
@@ -624,6 +657,15 @@ public final class MapScreen extends Screen {
         }
         return true;
     }
+    /** The keys for waypoints save what is under the mouse, at once or after the form. */
+    private void pinned(boolean quick) {
+        var land = ground(mouseX * gui(), mouseY * gui());
+        if (!quick) { edit(new Form(null, land[0], land[1], land[2], SWATCHES[4])); return; }
+        boolean icon = hovered != null && hovered.point() == null;
+        String label = icon ? hovered.name() : MapBook.nextPin(), error = icon ? MapBook.pin(label, hovered.x(), hovered.y(), hovered.z()) : MapBook.pin(label, land[0], land[1], land[2]);
+        if (error.isEmpty()) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
+        say(error.isEmpty() ? "Saved " + label + "." : error);
+    }
     private void home() {
         if (Surveyor.here(minecraft)) {
             var feet = Surveyor.standing(minecraft, 1);
@@ -639,12 +681,14 @@ public final class MapScreen extends Screen {
         hits.clear();
         double gui = gui();
         int mx = g.mouseX(), my = g.mouseY();
+        mouseX = mx;
+        mouseY = my;
         g.fill(0, 0, width, height, FOG);
         Markers.pixels(g, gui, () -> map(g, gui, mx * gui, my * gui));
         g.nextStratum();
         if (tilted() && mosaic.loading()) g.centeredText(font, "Loading 3D map…", width / 2, height / 2 - 4, TEXT);
         heading(g);
-        boolean room = width >= LEFT + COLUMN + LAYERS + 24;
+        boolean room = width >= (selected != null && searching() ? beside() : LEFT) + COLUMN + LAYERS + 24;
         left(g);
         if (room || form == null && selected == null && finding == null && !listing && !searching()) layers(g);
         buttons(g);
@@ -663,7 +707,7 @@ public final class MapScreen extends Screen {
         var camera = camera();
         var land = Surveyor.land();
         boolean deep = tilted(), turning = Math.abs(yaw - goalYaw) > 1e-9 || Math.abs(tilt - goalTilt) > 1e-9 || (deep ? System.nanoTime() - turned < 120_000_000L : pressed == InputConstants.MOUSE_BUTTON_RIGHT && dragged > 4);
-        int color = glow > 0 ? Shade.area(area, before, change * change * (3 - 2 * change), glow * glow * (3 - 2 * glow), 0.86 + 0.14 * Math.sin(System.nanoTime() / 6e8)) : Shade.EVEN;
+        int color = glow > 0 ? Shade.area(area, before, change * change * (3 - 2 * change), glow * glow * (3 - 2 * glow), dark * dark * (3 - 2 * dark), 0.86 + 0.14 * Math.sin(System.nanoTime() / 6e8)) : Shade.EVEN;
         // While it zooms or moves on its own, the place where it will stop is drawn already.
         if (deep) {
             var next = turning ? camera : arriving();
@@ -737,7 +781,7 @@ public final class MapScreen extends Screen {
         var shown = Areas.ALL.get(area - 1);
         String text = shown.name().toUpperCase(Locale.ROOT);
         // Between the panels, and below them on a small screen.
-        int from = LEFT + COLUMN + 118, to = width - LAYERS - 12, w = font.width(text), size = to - from >= w * 3 + 16 ? 3 : 2, half = w * size / 2;
+        int from = Math.max(LEFT + COLUMN + 118, info.left + COLUMN + 8), to = width - LAYERS - 12, w = font.width(text), size = to - from >= w * 3 + 16 ? 3 : 2, half = w * size / 2;
         boolean beside = to - from >= w * size + 16;
         int middle = beside ? Math.clamp(width / 2, from + half, to - half) : Math.max(half + 8, Math.min(width / 2, (MapBook.data.layersOpen ? to : width) - half - 8)), alpha = (int) (Math.clamp(glow, 0.03, 1) * 255) << 24;
         if (dark > 0) g.fillGradient(0, 0, width, beside ? 52 : 66, (int) (dark * 0xB0) << 24 | 0x0B1115, 0x0B1115);
@@ -753,7 +797,7 @@ public final class MapScreen extends Screen {
         if (seen > 0.6) return;
         float size = (float) Math.max(1, Math.round(gui));
         for (var region : Areas.ALL) {
-            if (lit && region == Areas.ALL.get(area - 1)) continue;
+            if (lit && dims && region == Areas.ALL.get(area - 1)) continue;
             String text = region.name().toUpperCase(Locale.ROOT);
             g.pose().pushMatrix();
             g.pose().translate((float) Math.round(camera.left(region.x(), region.z())), (float) Math.round(camera.top(region.x(), region.y(), region.z())));
@@ -782,7 +826,7 @@ public final class MapScreen extends Screen {
             var at = placer.at(m.x() + 0.5, m.y(), m.z() + 0.5);
             int px = (int) Math.round(at[0]), py = (int) Math.round(at[1]), size = m.minor() && finding == null ? small : large;
             if (px < -large || py < -large || px > wide() + large || py > tall() + large) continue;
-            boolean faded = typing && !matches.contains(m);
+            boolean faded = typing && !matches.contains(m) && m != selected;
             if (m == selected || m == hovered) {
                 size = large + (m == selected ? 16 : 0);
                 int half = size / 2 + (int) Math.round(gui), line = (int) Math.max(1, Math.round(gui / 2));
@@ -790,9 +834,10 @@ public final class MapScreen extends Screen {
                 g.fill(px - half + line, py - half + line, px + half - line, py + half - line, 0xFF0D1418);
             }
             Markers.icon(g, m.icon(), faded ? 0x50FFFFFF & m.tint() : m.tint(), px, py, size);
+            // Something that the search did not find can still be opened, but never instead of what it found.
+            double far = Math.max(Math.abs(mx - at[0]), Math.abs(my - at[1])), rank = faded ? far + 1e6 : far;
+            if (far <= size / 2.0 + gui && rank < best) { best = rank; next = m; }
             if (faded) continue;
-            double far = Math.max(Math.abs(mx - at[0]), Math.abs(my - at[1]));
-            if (far <= size / 2.0 + gui && far < best) { best = far; next = m; }
             int above = py - size / 2, below = py + size / 2;
             if (m.mine() != null) {
                 var state = m.mine().at(now);
@@ -859,11 +904,11 @@ public final class MapScreen extends Screen {
         g.fill(px + 1, py + 1, px + w - 1, py + 15, lit ? 0xFF2C4048 : BOX);
         g.centeredText(font, label, px + w / 2, py + 4, color);
     }
-    /** While the contents of the left panel are drawn, only the part in view can be clicked. */
-    private boolean clipped;
+    /** While the contents of a panel are drawn, only the part in view can be clicked. */
+    private Pane clipped;
     private boolean add(Hit hit) {
-        if (!clipped) { hits.add(hit); return true; }
-        int top = Math.max(hit.y, bodyTop), bottom = Math.min(hit.y + hit.h, bodyBottom);
+        if (clipped == null) { hits.add(hit); return true; }
+        int top = Math.max(hit.y, clipped.top), bottom = Math.min(hit.y + hit.h, clipped.bottom);
         if (bottom <= top) return false;
         hits.add(new Hit(hit.x, top, hit.w, bottom - top, hit.tip, hit.click, hit.alt));
         return true;
@@ -871,6 +916,7 @@ public final class MapScreen extends Screen {
     private String cut(String text, int w) { return font.width(text) <= w ? text : font.plainSubstrByWidth(text, Math.max(0, w - 6)) + "…"; }
 
     private void left(GuiGraphicsExtractor g) {
+        list.left = info.left = -1;
         if (!query.isEmpty()) {
             // Next to the text, so that it can be cleared without the keyboard.
             hits.add(new Hit(LEFT + COLUMN + 2, 6, 14, 18, tip("Clear the search"), () -> { search.setValue(""); setFocused(null); }, null));
@@ -887,30 +933,36 @@ public final class MapScreen extends Screen {
         });
         if (form != null) { form(g); return; }
         boolean typing = searching();
-        if (!typing && selected == null && finding == null && !listing) return;
-        int head = typing ? 4 : selected != null ? 34 : 24, most = height - BELOW - 8, h = Math.min(most, head + Math.max(content, 14) + 4);
-        panel(g, LEFT, BELOW, COLUMN, h);
-        int px = LEFT + 6, w = COLUMN - 12;
-        if (!typing) {
-            if (selected != null) header(g, selected, px, w);
-            else {
-                g.text(font, cut(finding == null ? "Your waypoints" : finding.title, w - 20), px, BELOW + 7, TEXT, true);
-                button(g, LEFT + COLUMN - 20, BELOW + 4, 16, "x", TEXT, tip(finding == null ? "Close the list" : "Show all layers again"), () -> { finding = null; listing = false; scroll = 0; });
-            }
-        }
-        bodyTop = BELOW + head;
-        bodyBottom = BELOW + h - 2;
-        scroll = Math.clamp(scroll, 0, Math.max(0, content - (bodyBottom - bodyTop)));
-        g.enableScissor(LEFT, bodyTop, LEFT + COLUMN, bodyBottom);
-        clipped = true;
-        int start = bodyTop - scroll, end = typing ? results(g, px, start, w) : selected != null ? details(g, selected, px, start, w) : finding == null ? waypoints(g, px, start, w) : list(g, finding.places, px, start, w);
-        clipped = false;
+        if (typing) pane(g, list, LEFT, 4, null, (px, py, w) -> results(g, px, py, w));
+        else if (selected == null && (finding != null || listing)) pane(g, list, LEFT, 24, px -> {
+            g.text(font, cut(finding == null ? "Your waypoints" : finding.title, COLUMN - 32), px, BELOW + 7, TEXT, true);
+            button(g, LEFT + COLUMN - 20, BELOW + 4, 16, "x", TEXT, tip(finding == null ? "Close the list" : "Show all layers again"), () -> { finding = null; listing = false; list.scroll = 0; });
+        }, (px, py, w) -> finding == null ? waypoints(g, px, py, w) : list(g, finding.places, px, py, w));
+        if (selected == null) return;
+        var shown = selected;
+        pane(g, info, typing ? beside() : LEFT, 34, px -> header(g, shown, px, COLUMN - 12), (px, py, w) -> details(g, shown, px, py, w));
+    }
+    /** Where the details are while the search results are at the left. */
+    private int beside() { return Math.min(LEFT + COLUMN + 8, width - COLUMN - 6); }
+    @FunctionalInterface private interface Body { int draw(int px, int py, int w); }
+    private void pane(GuiGraphicsExtractor g, Pane pane, int left, int head, java.util.function.IntConsumer top, Body body) {
+        int h = Math.min(height - BELOW - 8, head + Math.max(pane.content, 14) + 4), px = left + 6, w = COLUMN - 12;
+        pane.left = left;
+        panel(g, left, BELOW, COLUMN, h);
+        if (top != null) top.accept(px);
+        pane.top = BELOW + head;
+        pane.bottom = BELOW + h - 2;
+        int view = pane.bottom - pane.top;
+        pane.scroll = Math.clamp(pane.scroll, 0, Math.max(0, pane.content - view));
+        g.enableScissor(left, pane.top, left + COLUMN, pane.bottom);
+        clipped = pane;
+        int start = pane.top - pane.scroll;
+        pane.content = body.draw(px, start, w) - start;
+        clipped = null;
         g.disableScissor();
-        content = end - start;
-        int view = bodyBottom - bodyTop;
-        if (content > view) {
-            int bar = Math.max(12, view * view / content), at = bodyTop + (view - bar) * scroll / Math.max(1, content - view);
-            g.fill(LEFT + COLUMN - 3, at, LEFT + COLUMN - 1, at + bar, EDGE);
+        if (pane.content > view) {
+            int bar = Math.max(12, view * view / pane.content), at = pane.top + (view - bar) * pane.scroll / Math.max(1, pane.content - view);
+            g.fill(left + COLUMN - 3, at, left + COLUMN - 1, at + bar, EDGE);
         }
     }
     private void header(GuiGraphicsExtractor g, Marker m, int px, int w) {
@@ -918,7 +970,7 @@ public final class MapScreen extends Screen {
         iconAt(g, m, px + 9, BELOW + 17, gui, 18);
         g.text(font, cut(m.name(), w - 44), px + 23, BELOW + 8, 0xFFF4FAF8, true);
         g.text(font, cut(m.type(), w - 44), px + 23, BELOW + 19, m.color(), false);
-        button(g, LEFT + COLUMN - 20, BELOW + 5, 16, "x", TEXT, tip(finding != null ? "Back to " + finding.title : listing ? "Back to your waypoints" : "Close"), () -> { selected = null; scroll = 0; });
+        button(g, px + w - 14, BELOW + 5, 16, "x", TEXT, tip(searching() ? "Close" : finding != null ? "Back to " + finding.title : listing ? "Back to your waypoints" : "Close"), () -> { selected = null; info.scroll = 0; });
     }
     /** The icon in the middle of this spot, as large as whole pixels of the drawing allow. */
     private void iconAt(GuiGraphicsExtractor g, Marker m, int cx, int cy, double gui, int room) {
@@ -962,7 +1014,7 @@ public final class MapScreen extends Screen {
     }
     /** A place with a button at its right end that removes it, and maybe one that changes it. */
     private int removable(GuiGraphicsExtractor g, int px, int py, int w, Marker m, String about, String tip, Runnable open, Runnable edit, Runnable remove) {
-        if (edit != null) button(g, px + w - 46, py + 4, 28, "Edit", TEXT, tip("Change its name, coordinates or color"), edit);
+        if (edit != null) button(g, px + w - 46, py + 4, 28, "Edit", TEXT, tip("Change its name, coordinates, color or icon"), edit);
         int next = row(g, px, py, w - (edit == null ? 20 : 50), m, null, m.name(), about, Surveyor.here(minecraft) ? Markers.distance(away(m)) : "", open);
         button(g, px + w - 16, py + 4, 16, "x", 0xFFFF9990, tip(tip), remove);
         return next;
@@ -1106,7 +1158,8 @@ public final class MapScreen extends Screen {
     }
 
     private void form(GuiGraphicsExtractor g) {
-        panel(g, LEFT, BELOW, COLUMN, 112);
+        int rows = Math.ceilDiv(Markers.CHOICES.size(), 10), icons = BELOW + 88, foot = icons + rows * 17 + 5;
+        panel(g, LEFT, BELOW, COLUMN, foot + 21 - BELOW);
         int px = LEFT + 8, w = COLUMN - 16, half = (w - 4) / 2;
         g.text(font, form.old == null ? "New waypoint" : "Edit waypoint", px, BELOW + 8, 0xFFF4FAF8, true);
         for (int i = 0; i < 3; i++) g.text(font, AXES[i], px + i * 58, BELOW + 49, DIM, false);
@@ -1116,8 +1169,20 @@ public final class MapScreen extends Screen {
             g.fill(sx, sy, sx + 15, sy + 15, form.color == color ? 0xFFFFFFFF : LINE);
             g.fill(sx + 2, sy + 2, sx + 13, sy + 13, 0xFF000000 | color);
         }
-        button(g, px, BELOW + 89, half, "Save", OPEN, List.of(), this::saveForm);
-        button(g, px + half + 4, BELOW + 89, half, "Cancel", TEXT, List.of(), () -> select(null, false));
+        double gui = gui();
+        int size = 16 * Math.max(1, (int) (13 * gui / 16));
+        for (int i = 0; i < Markers.CHOICES.size(); i++) {
+            var choice = Markers.CHOICES.get(i);
+            int sx = px + i % 10 * 17, sy = icons + i / 10 * 17;
+            boolean chosen = form.icon.equals(choice.id());
+            var hit = new Hit(sx, sy, 16, 16, tip(choice.label(), choice.shape() ? "Takes the color you choose" : "Keeps its own colors"), () -> form.icon = choice.id(), null);
+            hits.add(hit);
+            if (chosen || over(g, hit)) g.fill(sx, sy, sx + 16, sy + 16, chosen ? 0xFFFFFFFF : LINE);
+            g.fill(sx + 1, sy + 1, sx + 15, sy + 15, chosen ? 0xFF2C4048 : BOX);
+            Markers.pixels(g, gui, () -> Markers.icon(g, choice.icon(), choice.shape() ? 0xFF000000 | form.color : -1, (int) Math.round((sx + 8) * gui), (int) Math.round((sy + 8) * gui), size));
+        }
+        button(g, px, foot, half, "Save", OPEN, List.of(), this::saveForm);
+        button(g, px + half + 4, foot, half, "Cancel", TEXT, List.of(), () -> select(null, false));
     }
 
     private void layers(GuiGraphicsExtractor g) {
@@ -1195,9 +1260,11 @@ public final class MapScreen extends Screen {
             boolean known = Surveyor.land().height(land[0], land[2]) != Terrain.NONE;
             text = land[0] + (known ? ", " + land[1] : "") + ", " + land[2];
         }
-        int w = font.width(text), px = Math.max(LEFT + (selected != null || finding != null || form != null ? COLUMN + 10 : 4), (width - w) / 2);
-        g.fill(px - 5, height - 20, px + w + 5, height - 6, BACK);
-        g.text(font, text, px, height - 17, System.currentTimeMillis() < messageUntil ? GOLD : TEXT, false);
+        int w = font.width(text), px = Math.max(Math.max(LEFT + (finding != null || form != null ? COLUMN + 10 : 4), Math.max(list.left, info.left) < 0 ? 0 : Math.max(list.left, info.left) + COLUMN + 10), (width - w) / 2);
+        // Above the buttons at the right when it would reach them.
+        int py = px + w + 5 > width - 128 ? height - 40 : height - 20;
+        g.fill(px - 5, py, px + w + 5, py + 14, BACK);
+        g.text(font, text, px, py + 3, System.currentTimeMillis() < messageUntil ? GOLD : TEXT, false);
     }
 
     private void menu(GuiGraphicsExtractor g) {

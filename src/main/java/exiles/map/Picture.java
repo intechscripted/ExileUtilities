@@ -36,6 +36,18 @@ final class Picture {
         double width = texture.getWidth(0), height = texture.getHeight(0);
         g.blit(view, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST), left, top, right, bottom, (float) (fromX / width), (float) (toX / width), (float) (fromY / height), (float) (toY / height));
     }
+    /** Draws the picture turned around one of its pixels, which is at this place of the screen. One pixel of the screen shows this many of the picture. */
+    void spin(GuiGraphicsExtractor g, int left, int top, int right, int bottom, double cx, double cy, double homeX, double homeY, double step, double yaw) {
+        if (view == null) return;
+        double width = texture.getWidth(0), height = texture.getHeight(0), cos = Math.cos(yaw), sin = Math.sin(yaw);
+        var at = new float[8];
+        for (int i = 0; i < 4; i++) {
+            double x = (i < 2 ? left : right) - cx, y = (i == 0 || i == 3 ? top : bottom) - cy;
+            at[i * 2] = (float) ((homeX + (x * cos + y * sin) * step) / width);
+            at[i * 2 + 1] = (float) ((homeY + (y * cos - x * sin) * step) / height);
+        }
+        Shade.leaning(g, view, left, top, right, bottom, at);
+    }
     /** Draws a picture with layers over the whole screen. */
     void turned(GuiGraphicsExtractor g, int width, int height, float[] corners, double slideX, double slideY, int color) {
         if (view != null) Shade.turned(g, view, width, height, corners, slideX, slideY, color);

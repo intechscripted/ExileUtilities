@@ -72,8 +72,8 @@ public final class AuctionCheck {
                 var menu = layout.menu();
                 // As much room on the left as on the right.
                 double left = Math.min(menu.left(), layout.cheapest().x() * z), past = layout.history() == null ? left : layout.history().x() * z, right = Math.max((layout.item().x() + layout.item().w()) * z, (layout.newest().x() + layout.newest().w()) * z);
-                // The history may stand in the free space on the left, or everything moves aside for it together.
-                check(Math.abs(left - (width - right)) <= 2.5 || Math.abs(past - (width - right)) <= 2.5);
+                // The history counts as well.
+                check(Math.abs(past - (width - right)) <= 2.5);
                 if (layout.history() != null) with++;
                 check(menu.top() >= 12 || menu.top() == Math.min(78, (height - 163) / 2));
                 check(Math.abs(z * scale - Math.rint(z * scale)) < 1e-9);
@@ -85,8 +85,43 @@ public final class AuctionCheck {
             }
         System.out.println(shown + " window sizes fit, " + with + " with the history beside the menu");
         history(stack, view);
+        repaired();
+        var mine = AuctionView.read(browse(Component.empty().append(glyph("\ue007", action("browse"), "ʙʀᴏᴡꜱᴇ")).append(row("149,999", "Map Chisel", "Listed 4m ago - click to take back", 1, "m1")).append(row("449,999", "Unstable Core Lv. I x3", "Listed just now - click to take back", 3, "m2"))));
+        check(mine.listings().size() == 2 && mine.listings().getFirst().name().equals("Map Chisel") && mine.listings().getFirst().seconds() == 240 && mine.listings().getFirst().own() && mine.listings().getLast().seconds() == 0 && mine.listings().getLast().name().equals("Unstable Core Lv. I"));
     }
-    static AuctionHistory.Own own(String name, int count, long price) { return new AuctionHistory.Own(name, count, price, 0, net.minecraft.world.item.ItemStack.EMPTY); }
+    static AuctionHistory.Own own(String name, int count, long price) { return own(name, count, price, 0); }
+    static AuctionHistory.Own own(String name, int count, long price, long time) { return new AuctionHistory.Own(name, count, price, 0, net.minecraft.world.item.ItemStack.EMPTY, time); }
+    /** What earlier versions did to the file, and what is left of it after the repair. */
+    static void repaired() {
+        var none = net.minecraft.world.item.ItemStack.EMPTY;
+        var book = new AuctionHistory.Book();
+        check(!book.repair());
+        for (int copy = 0; copy < 4; copy++) {
+            book.trades.add(new AuctionHistory.Trade(true, "Core", 1, 150, 900, none, List.of(), true));
+            book.trades.add(new AuctionHistory.Trade(true, "Core", 1, 130, 800, none, List.of(), true));
+            book.trades.add(new AuctionHistory.Trade(true, AuctionHistory.UNKNOWN, 1, 130, 800, none, List.of(), true));
+            book.trades.add(new AuctionHistory.Trade(true, "Bomb", 1, 250, 700, none, List.of(), false));
+            book.trades.add(new AuctionHistory.Trade(true, "Core", 1, 130, 600, none, List.of(), true));
+            book.trades.add(new AuctionHistory.Trade(false, "Bomb", 1, 200, 500, none, List.of(), false));
+        }
+        book.trades.add(0, new AuctionHistory.Trade(false, "Bomb", 1, 200, 550, none, List.of(), false));
+        // This one is still for sale.
+        book.listed.add(own("Core", 1, 150));
+        check(book.repair() && book.listed.isEmpty() && !book.repair());
+        check(book.trades.stream().map(t -> t.name() + t.price() + "@" + t.time()).toList().equals(List.of("Core130@800", "Bomb250@700", "Bomb200@550", "Bomb200@500")));
+        // Two alike that were bought at different times both stay, and reading the listings again sells nothing.
+        check(book.all(List.of(own("Core", 1, 150, 300)), 0, 1000).isEmpty() && book.listed.getFirst().time() == 300);
+        // Something turns up again that was put up before it was called sold.
+        long hour = 3_600_000;
+        var shop = new AuctionHistory.Book();
+        shop.all(List.of(own("Core", 1, 150, hour)), 0, 2 * hour);
+        check(shop.all(List.of(), 0, 3 * hour).size() == 1 && shop.all(List.of(own("Core", 1, 150, hour + 5)), 0, 4 * hour).isEmpty() && shop.trades.isEmpty() && shop.listed.size() == 1);
+        // The time of the message is more exact than the one on the page, and the sale takes the listing away.
+        shop.listed(700, 5 * hour);
+        check(shop.some(List.of(own("Drift", 2, 700, 5 * hour - 9000))) && shop.listed.getLast().time() == 5 * hour && shop.listed.getLast().name().equals("Drift"));
+        shop.sold(700, 6 * hour);
+        check(shop.listed.size() == 1 && shop.trades.getFirst().title().equals("Drift x2") && !shop.trades.getFirst().late());
+    }
     static void history(net.minecraft.world.item.ItemStack none, AuctionView view) {
         check(view.used() == -1);
         check(AuctionHistory.amount("\ua455 Your item sold for \ua45b25,000.") == 25000 && AuctionHistory.amount("sold for \ua45b7,000") == 7000 && AuctionHistory.amount("sold for 1.2M.") == -1 && AuctionHistory.amount("nothing") == -1);
@@ -118,14 +153,14 @@ public final class AuctionCheck {
         check(shop.canceled(candy) && !shop.canceled(own("Other", 1, 5)) && shop.all(List.of(core), 0, 4).isEmpty());
         check(shop.all(List.of(), 1, 5).isEmpty() && shop.trades.size() == 1);
         // A new listing has no name until its page is seen. It may be gone before that.
-        shop.listed(500);
-        shop.listed(700);
+        shop.listed(500, 5);
+        shop.listed(700, 5);
         check(shop.some(List.of(own("Drift", 2, 500))) && shop.listed.size() == 2 && shop.listed.getLast().name().equals("Drift"));
         check(shop.all(List.of(own("Drift", 2, 500)), 0, 6).getFirst().name().equals(AuctionHistory.UNKNOWN) && shop.listed.size() == 1);
         // Another price or another way to write the name is not a sale.
         check(shop.all(List.of(own("Drift", 2, 450)), 0, 7).isEmpty() && shop.all(List.of(own("Drift Lv. I", 2, 450)), 0, 8).isEmpty() && !shop.some(List.of(own("Drift", 2, 450))));
         // One was sold and the same thing put up again for more.
-        shop.listed(900);
+        shop.listed(900, 8);
         check(shop.all(List.of(own("Drift Lv. I", 2, 900)), 0, 9).getFirst().price() == 450);
         for (int i = 0; i < 600; i++) book.bought("a", 1, i + 1, none, i);
         check(book.trades.size() == AuctionHistory.Book.MOST && book.trades.getFirst().price() == 600);

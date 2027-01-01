@@ -6,7 +6,7 @@ ExileUtilities is an open-source, client-side Fabric mod for MineBounds Exiles. 
 
 ![The new 3D map of the Exiles world (beta).](docs/previews/map-whole.jpg)
 
-**New in 1.15.1:** the [auction house](#auction-house) remembers what you bought and sold, tells you when something sold, and warns you about worn items. Edit the coordinates of your waypoints on the [map](#exiles-map-and-minimap-beta), and scroll back through 10,000 chat messages.
+**New in 1.16.0:** click any [auction](#auction-house) listing to compare its prices, and see what you have for sale. The [item list](#item-list) has tabs and favourites and makes room for the minimap. Pin your spot with one key and give [waypoints](#exiles-map-and-minimap-beta) their own icon. The [settings](#settings) are new and have a search.
 
 [![Mod JAR downloads](https://raw.githubusercontent.com/intechscripted/ExileUtilities/download-stats/downloads.svg "Mod JAR downloads across published releases; refreshed hourly")](https://github.com/intechscripted/ExileUtilities/releases)
 
@@ -14,7 +14,7 @@ ExileUtilities is an open-source, client-side Fabric mod for MineBounds Exiles. 
 
 ## Installation
 
-1. Download **ExileUtilities-1.15.1.jar** from [Releases](https://github.com/intechscripted/ExileUtilities/releases) under **Assets**. The SHA-256 checksum is attached alongside the download.
+1. Download **ExileUtilities-1.16.0.jar** from [Releases](https://github.com/intechscripted/ExileUtilities/releases) under **Assets**. The SHA-256 checksum is attached alongside the download.
 2. Install Minecraft **26.4.1**, Java **25+**, Fabric Loader **0.20.1+** and Fabric API for Minecraft 26.4.1.
 3. Close Minecraft, remove the previous ExileUtilities JAR (and any separate Exiles shared-waypoints helper) from your instance's `mods` folder, and place the new JAR there.
 4. Launch Fabric, press **Join MineBounds Exiles** on the title screen and type `/eu settings`.
@@ -31,16 +31,18 @@ The whole Exiles world is built into the mod, so there is nothing to explore fir
 
 ![Rotating and tilting Wardenfall in the 3D map.](docs/previews/map-3d.gif)
 
-- **Areas light up.** Zoom in and the area under your mouse is highlighted. Open a place and its area is highlighted too.
+- **Areas light up.** The area under your mouse is highlighted, and the one you are in until you move the mouse. The others turn darker once you zoom in, or when you open a place.
 - **Every place has details.** Click an icon for its drops, ores, shop items or flight routes, then choose **Set waypoint**. Click an item to see everywhere it comes from.
-- **Search and layers.** Search for places, mobs, items and ores. **Map Layers** shows or hides each kind of place, and **My crafts** shows where to get what your pinned crafts still need.
+- **Search and layers.** Search for places, mobs, items and ores. **Map Layers** shows or hides each kind of place, and **My crafts** shows where to get what your pinned crafts still need. The details of a place open beside your search results.
 - **Mine countdowns.** Each Elder Mine shows on the map when it opens or closes.
-- **Your waypoints.** Double-click a place or any spot to make it your waypoint; it replaces the one you had. Right-click the map to save one. **Waypoints** at the top lists them all, so you can change their name, coordinates and colour or remove them. The places where you last died are saved as well.
+- **Your waypoints.** Double-click a place or any spot to make it your waypoint; it replaces the one you had. Press **K** to save the spot where you stand at once, or **B** to choose its name, colour and icon first. **Waypoints** at the top lists them all, so you can change or remove them. The places where you last died are saved as well.
 - **Minimap.** Choose round or square, 3D or 2D, whether it turns with you, and an arrow or your head as the marker. Drag it anywhere and resize it like the timers.
 
 ![Clicking a place on the map to see its details and set a waypoint.](docs/previews/map-areas.gif)
 
-If the 3D map makes your graphics card work too hard, set **3D quality** to **Low** in **/eu settings > Map & minimap**. It looks the same standing still and simpler while it moves. Close up, trees turn see-through; **Near leaves** switches that off.
+![A new waypoint with its name, coordinates, colour and icon.](docs/previews/map-waypoint-icons.png)
+
+If the 3D map makes your graphics card work too hard, set **Quality while it moves** to **Low** in **/eu settings > Map & minimap**. It looks the same standing still. Close up, trees turn see-through; **Trees up close** switches that off.
 
 | 2D map | Minimap and timers |
 | --- | --- |
@@ -52,7 +54,7 @@ If the 3D map makes your graphics card work too hard, set **3D quality** to **Lo
 
 Set a waypoint and a line on the ground shows a way you can walk, around walls, cliffs and deep drops instead of straight through them. It also shows on the minimap and the map. The line knows the ground you have already been to; dashes on the map cross places you have not visited yet, and the way fills in as you go. An arrow and a beam of light mark the destination too.
 
-It works with the built-in map, Xaero's and Charted. Switch **Path on ground**, **Path on maps**, **Arrow** and **Beam** on or off in **/eu settings > Waypoints**.
+It works with the built-in map, Xaero's and Charted. Switch **Path on the ground**, **Path on maps**, **Direction arrow** and **Beam** on or off in **/eu settings > Waypoints**.
 
 ![The path line on the ground, with the arrow and beam at the destination.](docs/previews/path-line.gif)
 
@@ -64,28 +66,35 @@ Hover an item in your inventory, container or supported `/unlocks` card and pres
 
 ### Auction house
 
-Point at an item in the auction house and press **J**. Its prices appear around the server's own menu, which stays open where it was:
+Click a listing in the auction house, or point at any item and press **J**. Its prices appear around the server's own menu, which stays open where it was. Hold **Shift** while you click to open the server's own page for it instead.
 
 - **Price check.** The usual, cheapest and average price of one, how many are listed and how many were listed in the last 24 hours. A bar tells you how far this listing is below or above the usual price.
 - **Cheapest and Most recent.** Every listing of that item in two lists, with the price of each one and what you pay in total. Good deals are green.
 - **Quick buy.** Press **Buy** on any row and it is bought, from the main menu too. The mod first checks that the item and price are still the same. If an item costs at least twice its usual price, the button asks you once more.
 - **Refresh.** The round arrow in the corner loads the newest listings without leaving the menu. The one in the price check looks up the item again and marks what is new.
 - **Price of each** is shown under piles in the main menu.
-- **History.** To the left of the menu you see what you bought and sold, and for how much. Items you bought show **You paid** in their tooltip, so you know where to price them.
+- **History.** To the left of the menu you see what you have **listed**, bought and sold, and for how much. Something you put up for sale says **Listed** until it sells. Click an entry to see what the item costs now. Items you bought show **You paid** in their tooltip, so you know where to price them.
 - **Sold notification.** A short note tells you what sold and for how much. The server rarely says so itself, so when you open the auction house and your number of listings has changed, the mod looks through your listings once.
 - **Durability.** Worn items show how much is left, such as **Dur 60%**. Below 75%, **Buy** asks for a second click.
 
 ![An item's price check with its cheapest and most recent listings around the auction house; seller names are hidden.](docs/previews/auction-prices.png)
 
-<img src="docs/previews/auction-history.png" width="220" alt="The history with example purchases and sales, and the price of one of each.">
+<img src="docs/previews/auction-history.png" width="220" alt="The history with example listings, purchases and sales, and the price of one of each.">
 
-**J** also works on items in your inventory and in the item list, and `/eu ah Waves Rod` searches by name. Switch **Auction price lists**, **Quick buy button** and **Sold notification** on or off in **/eu settings > Item list**.
+**J** also works on items in your inventory and in the item list, and `/eu ah Waves Rod` searches by name. Switch **Price lists**, **Quick buy button**, **Price check on click** and **Sold notification** on or off in **/eu settings > Auction house**.
 
 ### Item list
 
 Open your inventory or a container and every Exiles item is listed beside it. Search by name, or use `@bow` and `@rare` for a kind or rarity, `#boomer` for a merchant, mob or material, and `@craftable` for items with a recipe. Click an item for its stats, its recipe with what you already carry, where to get it, what it is needed for, and the crafting tables with their distance and direction. Click a table or merchant to set a waypoint. Drag the card anywhere by an empty part, and drag the square at its corner to resize it. **U** and **J** work on listed items too, and **R** opens the recipe of any item you hover.
 
-![The item list beside the inventory, with the panel of one item open.](docs/previews/item-list.png)
+- **Tabs** above the list show one kind of item, such as weapons, materials or tools.
+- **Favourites.** Press **A** on an item, or click the star on its card, and it is in the tab with the star.
+- **Highlight.** Double-click the search box, and matching items in your inventory or a chest stand out. Double-click again to stop.
+- **Room for your minimap.** The list flows around the minimap and your other panels, so you can put them in any corner.
+
+<img src="docs/previews/item-tabs.png" width="260" alt="The item list with its tabs, below a minimap in the top right corner.">
+
+![The card of one item beside the inventory.](docs/previews/item-list.png)
 
 ### Pinned crafts
 
@@ -95,7 +104,7 @@ Right-click a craftable item in the list, or type `/eu craft Heavy Bow`, to pin 
 
 ### Item tooltips
 
-Hover an item to see its runed crafting recipe, what it is needed for, and which mobs are known to drop it. Mob names are coloured by the drop tier for that item. Set each part to **Shown**, **Toggled** (only while holding a key) or **Hidden** in **/eu settings > Item tooltips**. Use `/eu combat inspect Bogged Warrior` to read a mob's full drop list in chat.
+Hover an item to see its runed crafting recipe, what it is needed for, and which mobs are known to drop it. Mob names are coloured by the drop tier for that item. Set each part to **Shown**, **Hold a key** or **Hidden** in **/eu settings > Item tooltips**. Use `/eu combat inspect Bogged Warrior` to read a mob's full drop list in chat.
 
 ![Mob drop sources for Windseed.](docs/previews/drop-source-list.png)
 
@@ -105,13 +114,13 @@ Separate trading, guild, private messages and events into tabs, or create your o
 
 ![Switch between the General, Trading, Guild, Private Messages and Events chat tabs.](docs/previews/custom-chat-tabs.gif)
 
-To configure, open `/eu settings` > **Chat & players** > **Chat manager**. Add a tab called Rogue Traders, set its include words to `Rogue Trader`, optionally enable **Show timestamps**, and save the rule.
+To configure, open `/eu settings` > **Chat & players** > **Rules, tabs and notebook** > **Chat manager**. Add a tab called Rogue Traders, set its include words to `Rogue Trader`, optionally enable **Show timestamps**, and save the rule.
 
 ### Chat filters
 
 Keep General chat readable by hiding unwanted advertisements, repeated phrases or messages from selected players. Create rules with included and excluded words, usernames and message categories. Exact-word matching and protected categories give you more control over what gets hidden.
 
-For example, open `/eu settings` > **Chat & players** > **Chat manager** > **Edit filters**. Create a rule called **Twitch Ads**, enter `twitch, kick` under **Include words**, enable it and save. Filtered messages are still available under **All** or **Hidden messages**, where you can inspect and reveal them.
+For example, open `/eu settings` > **Chat & players** > **Rules, tabs and notebook** > **Chat manager** > **Edit filters**. Create a rule called **Twitch Ads**, enter `twitch, kick` under **Include words**, enable it and save. Filtered messages are still available under **All** or **Hidden messages**, where you can inspect and reveal them.
 
 ![Chat filter editor showing an enabled Twitch Ads rule with twitch and kick as included words.](docs/previews/chat-filters.gif)
 
@@ -161,9 +170,9 @@ Press **Join MineBounds Exiles** on the title screen to connect straight away. W
 
 ### Settings
 
-Everything is accessible from **/eu settings**. Pick a section on the left: mine timers, custom timers, item list, item tooltips, pinned crafts, map & minimap, waypoints, website, general, or chat & players. Your settings and waypoints are remembered on your computer, so a new instance or modpack with ExileUtilities starts with them. Switch **Remember for new installs** off under **General** if you do not want that.
+Everything is accessible from **/eu settings**. Type what you are looking for in the search at the top, or pick a section on the left: map & minimap, waypoints, item list, auction house, item tooltips, pinned crafts, mine timers, custom timers, keys, chat & players, general, or website. Every key of the mod can be changed under **Keys**. Your settings and waypoints are remembered on your computer, so a new instance or modpack with ExileUtilities starts with them. Switch **Remember for new installs** off under **General** if you do not want that.
 
-![The settings screen with its sections on the left.](docs/previews/settings.png)
+![The settings with the search at the top and the sections on the left.](docs/previews/settings.png)
 
 ## Quick controls
 
@@ -172,8 +181,10 @@ Everything is accessible from **/eu settings**. Pick a section on the left: mine
 | **U** | Wiki lookup for hovered item |
 | **J** | Auction prices of the hovered item |
 | **R** | Show the recipe of the hovered item |
+| **A** | Add the hovered item to your favourites, or remove it |
 | **M** | Open the Exiles map (**N** with Xaero's World Map or Charted) |
-| **B** | Save a waypoint where you stand (unbound with another map mod) |
+| **K** | Quick pin: save a waypoint where you stand at once |
+| **B** | Add a waypoint here, with a name, colour and icon (with Xaero's or Charted: while you use this mod's map) |
 | **[** / **]** | Zoom the minimap out or in |
 | **F7** | Open the website map |
 | **F8** | Open wiki |

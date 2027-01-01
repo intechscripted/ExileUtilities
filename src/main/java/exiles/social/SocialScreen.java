@@ -25,6 +25,8 @@ public final class SocialScreen extends Screen {
         super(Component.literal(title));this.parent=parent;this.populate=populate;
     }
     static SocialConfig cfg(){return SocialConfig.get();}
+    /** After a change from outside. */
+    public static void apply(){SocialChat.persist();SocialChat.refresh();}
     public static SocialScreen home(Screen parent){
         return new SocialScreen(parent,"Chat & players",s->{
             s.link("Chat manager",p->{

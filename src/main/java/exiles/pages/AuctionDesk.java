@@ -178,6 +178,15 @@ public final class AuctionDesk {
         mc.getConnection().sendCommand("ah");
         return true;
     }
+    /** Compares the prices of this listing. When the last search found it already, only the mark moves. */
+    static void check(Minecraft mc, Listing listing) {
+        // A purchase that is on its way must not be stopped.
+        if (!canBuy()) return;
+        connect(mc);
+        boolean known = search != null && search.exact(listing) && search.problem.isEmpty() && (search.busy || search.done >= search.total) && search.found.stream().anyMatch(listing::same);
+        if (!known) begin(listing.name(), listing.stack());
+        search.picked = listing;
+    }
     static void again() {
         if (search == null || search.busy || view(Minecraft.getInstance().gui.screen()) == null) return;
         var old = search;
@@ -209,7 +218,7 @@ public final class AuctionDesk {
     static boolean canRefresh() { return !busy() && (refreshedAt == 0 || System.nanoTime() - refreshedAt > SECOND); }
     /** Opens the server's own page for this listing, where the player can buy it. */
     static void open(Listing listing) {
-        if (search != null) search.picked = listing;
+        if (search != null && search.exact(listing)) search.picked = listing;
         pauseSearch();
         AuctionHistory.touched(listing, true);
         if (boughtAt == 0) {

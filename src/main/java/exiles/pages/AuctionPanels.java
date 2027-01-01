@@ -62,6 +62,8 @@ final class AuctionPanels {
     }
     private static final int WIDTH = 270, HEIGHT = 163, ROW = 18, HEAD = 27, FOOT = 18, WILD = 4, GAP = 5, SIDE = 126, ITEM = 170, GROUP = WIDTH + GAP + ITEM, HIGHEST = 30, BUY = 26,
             PAST = 140, PAST_LEAST = 118, PAST_HEAD = 42, PAST_ROW = 22;
+    /** How much room a form of the server needs on each side of the middle. */
+    private static final int FORM = 160;
     /** Buying takes a second click when one item costs this many times as much as usual. */
     private static final int STEEP = 2;
     /** Below this many percent of its durability an item asks for a second click too. */
@@ -96,6 +98,10 @@ final class AuctionPanels {
     private static int read = -1;
     private static Prices prices;
     private static boolean styled;
+    /** Whether Shift was held during the click that is being handled. */
+    private static boolean shift;
+    /** Whether there is room for the prices next to the menu. */
+    private static boolean roomy;
     private static double zoom = 1;
     private static int originX, originY;
 
@@ -117,6 +123,7 @@ final class AuctionPanels {
                 if (hit == null) return true;
                 if (event.isLeftMouse() && hit.click() != null) {
                     mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
+                    shift = event.hasShiftDown();
                     hit.click().run();
                 }
                 return false;
@@ -199,13 +206,13 @@ final class AuctionPanels {
             int rows = Layout.rows(new Box(0, 0, 0, (int) ((height - highest - HEIGHT - GAP - 3) / z) - 4));
             if (rows < least) continue;
             int tall = HEAD + FOOT + ROW * rows + 4, top = Math.clamp((int) ((height - HEIGHT - GAP - tall * z) / 2), highest, natural);
-            // The history stands to the left. The menu moves aside for it only where it has to.
+            // The history stands to the left, and everything together in the middle of the screen.
             Box past = null;
-            int from = left, space = (int) ((left - GAP - 3) / z), wide = Math.min(PAST, space);
-            if (space < PAST_LEAST) {
-                int all = GROUP + GAP + (int) Math.ceil(PAST_LEAST * z);
-                wide = width - 6 < all ? 0 : PAST_LEAST;
-                if (wide > 0) from = (width - all) / 2 + all - GROUP;
+            int from = left, wide = Math.min(PAST, (int) ((width - 6 - GROUP - GAP) / z));
+            if (wide < PAST_LEAST) wide = 0;
+            else {
+                int all = GROUP + GAP + (int) Math.ceil(wide * z);
+                from = (width - all) / 2 + all - GROUP;
             }
             int x = (int) Math.round(from / z), end = (int) Math.floor((from + GROUP) / z), y = (int) Math.round((top + HEIGHT + GAP) / z), w = (end - x) / 2;
             int item = (int) Math.round((from + WIDTH + GAP) / z), above = (int) Math.round((top - 1) / z);
@@ -237,6 +244,7 @@ final class AuctionPanels {
         var view = AuctionDesk.view(s);
         var layout = view == null ? null : arrange(mc, s);
         var menu = view == null ? null : menu(s);
+        roomy = layout != null;
         if (menu == null) { if (view == null && AuctionDesk.visiting()) beside(s, mc, g); return; }
         g.nextStratum();
         zoom = 1;
@@ -285,8 +293,12 @@ final class AuctionPanels {
         zoom = pastZoom;
         g.pose().pushMatrix();
         g.pose().scale((float) zoom, (float) zoom);
-        paper(g, pastBox);
-        past(g, mc, pastBox, false);
+        // The server puts its forms in the middle, so the history makes room where it can.
+        var b = pastBox;
+        int clear = (int) ((s.width / 2 - FORM) / zoom) - b.w();
+        b = new Box(Math.clamp(clear, Math.min(b.x(), (int) Math.ceil(3 / zoom)), b.x()), b.y(), b.w(), b.h());
+        paper(g, b);
+        past(g, mc, b, false);
         g.pose().popMatrix();
         tooltip(mc, g);
     }
@@ -298,7 +310,8 @@ final class AuctionPanels {
             var lines = new ArrayList<>(Screen.getTooltipFromItem(mc, stack));
             lines.add(Component.literal("\u00a0"));
             lines.add(Component.literal((over.listing().own() ? "Your own listing" : "Sold by " + over.listing().seller()) + (over.listing().age().isEmpty() ? "" : ", listed " + ago(over.listing()))).withColor(0xB8C6CB));
-            lines.add(Component.literal("Click: open this listing").withColor(0x7F9399));
+            if (checks()) lines.add(Component.literal("Click: check its price").withColor(0x7F9399));
+            lines.add(Component.literal((checks() ? "Shift + click" : "Click") + ": open this listing").withColor(0x7F9399));
             ItemWiki.directTooltip(stack, g.mouseX(), g.mouseY());
             g.setComponentTooltipForNextFrame(mc.font, lines, g.mouseX(), g.mouseY());
         } else if (!over.tip().isEmpty()) g.setComponentTooltipForNextFrame(mc.font, over.tip(), g.mouseX(), g.mouseY());
@@ -491,7 +504,7 @@ final class AuctionPanels {
             for (int i = 0; i < page.size(); i++) row(g, font, page.get(i), x, b.y() + HEAD + i * ROW, w, small, column, i);
         }
         if (listings.isEmpty()) {
-            String none = AuctionDesk.search == null ? "Press " + ItemWiki.keyName(true) + " on an item" : AuctionDesk.search.busy ? "Searching..." : "Nothing found";
+            String none = AuctionDesk.search == null ? (checks() ? "Click a listing" : "Press " + ItemWiki.keyName(true) + " on an item") : AuctionDesk.search.busy ? "Searching..." : "Nothing found";
             text(g, font, none, x + (w - width(font, none, false)) / 2, b.y() + b.h() / 2 - 4, SOFT, false);
             return;
         }
@@ -519,8 +532,10 @@ final class AuctionPanels {
             g.fill(x + 18, y, x + 19, y + 16, RED);
             g.fill(x + w - 1, y, x + w, y + 16, RED);
         }
-        put(x, y, w, 16, () -> AuctionDesk.open(l), l, List.of(), column);
+        put(x, y, w, 16, () -> { if (checks() && !shift) AuctionDesk.check(Minecraft.getInstance(), l); else AuctionDesk.open(l); }, l, List.of(), column);
     }
+    /** Whether a click on a listing compares its prices instead of opening it. */
+    private static boolean checks() { return roomy && Settings.active.enabled(Settings.Feature.LISTING_CHECK); }
     /** When it was listed and by whom, after its durability and a mark when the last search did not have it yet. */
     private static void by(GuiGraphicsExtractor g, Font font, Listing l, int x, int y, int room) {
         int left = durability(l);
@@ -581,6 +596,17 @@ final class AuctionPanels {
         if (buys.size() > 1) lines.add("Average: " + gems(AuctionHistory.average(buys)));
         return lines.toArray(String[]::new);
     }
+    /** A line of the history. What is still for sale is in it as well, from the time it was put up. */
+    private record Line(AuctionHistory.Trade trade, boolean listed) {
+        long time() { return trade.time() == 0 ? Long.MAX_VALUE : trade.time(); }
+    }
+    private static List<Line> lines(AuctionHistory.Book book) {
+        var lines = new ArrayList<Line>();
+        if (kind == 0) for (var o : book.listed.reversed()) lines.add(new Line(new AuctionHistory.Trade(true, o.name().equals(AuctionHistory.UNKNOWN) ? "New listing" : o.name(), o.count(), o.price(), o.time(), o.stack(), List.of(), false), true));
+        for (var t : book.trades) if (kind == 0 || t.sold() == (kind == 2)) lines.add(new Line(t, false));
+        if (kind == 0) lines.sort(Comparator.comparingLong(Line::time).reversed());
+        return lines;
+    }
     /** What the player bought and sold, with the price of one item. */
     private static void past(GuiGraphicsExtractor g, Minecraft mc, Box b, boolean menu) {
         var font = mc.font;
@@ -598,9 +624,9 @@ final class AuctionPanels {
             if (on) { g.fill(left, y + 15, left + wide, y + 28, RED_LOW); g.fill(left, y + 15, left + wide, y + 27, RED); }
             text(g, font, names[i], left + (wide - width(font, names[i], small) + 1) / 2, y + (small ? 19 : 18), on ? CREAM : INK, small);
             put(left, y + 15, wide, 13, () -> { kind = type; pages[2] = 0; }, null,
-                    tip(new String[]{"Everything", "What you bought", "What you sold"}[i], some.size() + (some.size() == 1 ? " trade" : " trades") + (i == 0 ? "." : " for " + whole(some.stream().mapToLong(AuctionHistory.Trade::price).sum()) + " gems.")), 2);
+                    tip(new String[]{"Everything", "What you bought", "What you sold"}[i], some.size() + (some.size() == 1 ? " trade" : " trades") + (i == 0 ? ", and " + AuctionHistory.book().listed.size() + " for sale." : " for " + whole(some.stream().mapToLong(AuctionHistory.Trade::price).sum()) + " gems.")), 2);
         }
-        var trades = all.stream().filter(t -> kind == 0 || t.sold() == (kind == 2)).toList();
+        var trades = lines(AuctionHistory.book());
         if (trades.isEmpty()) {
             y = b.y() + b.h() / 2 - 18;
             for (String line : new String[]{"Nothing yet.", kind == 2 ? "What you sell" : kind == 1 ? "What you buy" : "What you trade", "shows up here."}) {
@@ -621,20 +647,21 @@ final class AuctionPanels {
         turn(g, font, middle - 47, y, "<", pages[2] > 0, 2, -1);
         turn(g, font, middle + 31, y, ">", pages[2] < many - 1, 2, 1);
     }
-    private static void trade(GuiGraphicsExtractor g, Minecraft mc, AuctionHistory.Trade t, int x, int y, int w, boolean menu) {
+    private static void trade(GuiGraphicsExtractor g, Minecraft mc, Line line, int x, int y, int w, boolean menu) {
         var font = mc.font;
-        boolean known = !t.name().equals(AuctionHistory.UNKNOWN), use = menu && known, lit = use && over(g, x, y, w, 20);
+        var t = line.trade();
+        boolean listed = line.listed(), known = !t.name().equals(AuctionHistory.UNKNOWN) && !(listed && t.stack().isEmpty()), lit = known && over(g, x, y, w, 20);
         tile(g, x, y, w, 20, lit);
-        g.fill(x, y, x + 2, y + 20, t.sold() ? GREEN : RED);
+        g.fill(x, y, x + 2, y + 20, listed ? GOLD : t.sold() ? GREEN : RED);
         if (!t.stack().isEmpty()) g.item(t.stack(), x + 3, y + 2);
         int left = x + 22, right = x + w - 3, room = right - left;
         String many = (t.count() > 1 ? " x" + t.count() : "") + (t.unsure() ? " ?" : "");
         boolean small = width(font, t.name() + many, false) > room;
         text(g, font, cut(font, t.name(), room - width(font, many, small), small) + many, left, y + (small ? 3 : 2), INK, small);
-        String one = gems(t.each()), when = AuctionHistory.ago(t.time());
+        String one = gems(t.each()), when = t.time() == 0 ? "" : AuctionHistory.ago(t.time());
         price(g, font, one, right, y + 11, PRICE);
-        String word = t.sold() ? "Sold" : "Bought", said = word + " " + (when.equals("just now") ? "now" : when.replace(" ago", ""));
-        text(g, font, cut(font, said, room - width(font, one, false) - 11, true), left, y + 13, t.sold() ? GOOD : BAD, true);
+        String word = listed ? "Listed" : t.sold() ? "Sold" : "Bought", said = word + " " + (when.equals("just now") ? "now" : when.replace(" ago", ""));
+        text(g, font, cut(font, said, room - width(font, one, false) - 11, true), left, y + 13, listed ? GOLD_LOW : t.sold() ? GOOD : BAD, true);
         var lines = new ArrayList<String>();
         lines.add(word + " for " + whole(t.price()) + " gems, " + (t.late() ? "noticed " : "") + when);
         if (t.late()) lines.add("It was no longer among your listings.");
@@ -643,13 +670,14 @@ final class AuctionPanels {
             lines.add("The server does not say which item it was.");
             lines.add("You had these at this price: " + String.join(", ", t.maybe().stream().map(AuctionHistory.Own::title).distinct().toList()));
         }
-        if (!known) lines.add("The server only said the price, and it was gone before the mod saw which item it was.");
-        if (t.sold() && known) {
+        if (listed) lines.add(known ? "Still for sale. It changes to Sold once it is sold." : "Its name shows up once the mod has seen your listings.");
+        else if (!known) lines.add("The server only said the price, and it was gone before the mod saw which item it was.");
+        if (t.sold() && known && t.time() > 0) {
             var buys = AuctionHistory.book().buys(t.name()).stream().filter(b -> b.time() < t.time()).toList();
             if (!buys.isEmpty()) lines.add("You had paid " + gems(buys.getFirst().each()) + (buys.getFirst().count() > 1 ? " each." : "."));
         }
-        if (use) lines.add("Click: compare its prices");
-        put(x, y, w, 20, use ? () -> AuctionDesk.compare(mc, t.name(), t.stack()) : null, null, tip(t.title(), lines.toArray(String[]::new)), 2);
+        if (known) lines.add(menu ? "Click: check its price" : "Click: check its price. This closes the form.");
+        put(x, y, w, 20, known ? () -> AuctionDesk.compare(mc, t.name(), t.stack()) : null, null, tip(t.title(), lines.toArray(String[]::new)), 2);
     }
 
     /** What stands in the price panel before the first search. */
@@ -657,7 +685,7 @@ final class AuctionPanels {
         int x = b.x() + 5, w = b.w() - 10, y = b.y() + 26;
         band(g, x, b.y() + 4, w);
         text(g, font, "Price check", x + 5, b.y() + 7, CREAM, false);
-        for (String line : new String[]{"Point at an item", "and press " + ItemWiki.keyName(true), "to see its prices."}) {
+        for (String line : checks() ? new String[]{"Click a listing", "or a past trade", "to see its prices."} : new String[]{"Point at an item", "and press " + ItemWiki.keyName(true), "to see its prices."}) {
             text(g, font, line, x + (w - width(font, line, false)) / 2, y, SOFT, false);
             y += 12;
         }
