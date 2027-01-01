@@ -1,13 +1,13 @@
 # ExileUtilities player guide
 
-> Version 1.15.0 · Minecraft 26.4.1 · Fabric client mod for MineBounds Exiles
+> Version 1.15.1 · Minecraft 26.4.1 · Fabric client mod for MineBounds Exiles
 
 [Installation](#installation) · [Keybinds](#keybinds) · [Wiki and auction](#wiki-and-auction) · [Items and crafting](#items-and-crafting) · [Timers](#timers) · [Chat and players](#chat-and-players) · [Map and waypoints](#map-and-waypoints) · [Commands](#command-reference)
 
 ## Installation
 
 1. Install Minecraft **26.4.1**, Java **25+**, Fabric Loader **0.20.1+**, and Fabric API for this Minecraft version.
-2. Download `ExileUtilities-1.15.0.jar` from the [release assets](https://github.com/intechscripted/ExileUtilities/releases). Close Minecraft, remove older ExileUtilities JARs and place the new JAR in your instance's `mods` folder. The waypoint helper is bundled; remove a separately installed `exiles-shared-waypoints-1.0.0.jar`.
+2. Download `ExileUtilities-1.15.1.jar` from the [release assets](https://github.com/intechscripted/ExileUtilities/releases). Close Minecraft, remove older ExileUtilities JARs and place the new JAR in your instance's `mods` folder. The waypoint helper is bundled; remove a separately installed `exiles-shared-waypoints-1.0.0.jar`.
 3. Launch Fabric, press **Join MineBounds Exiles** on the title screen, and run `/eu settings`. The button connects straight away and can be switched off under **General**.
 
 The embedded wiki and website map require 64-bit Windows and the [Microsoft Edge WebView2 Runtime (Evergreen x64)](https://developer.microsoft.com/microsoft-edge/webview2/consumer/). You do not need Visual Studio installed to use these features. The Exiles map and minimap are built in and need neither of these. Other map mods are optional. ExileUtilities supports **Xaero's Minimap 26.6.4** with or without **Xaero's World Map 1.47.5**, and **Charted 0.4.2+26.4**. If Charted is installed it must be that exact version.
@@ -41,11 +41,14 @@ Point at an item in the auction house, your inventory or the item list and press
 
 - **Price check** shows the usual, cheapest and average price of one, the number of listings, how many were listed in the last 24 hours and when the newest was. The bar compares the listing you picked with the usual price.
 - **Cheapest** and **Most recent** list the same listings in two orders. **Each** is the price of one and **You pay** is the price of the whole pile. Green rows cost less than usual, and the outlined row is the one you picked. Turn pages with the arrows or the mouse wheel.
-- **Buy** on a row buys that listing with one click, in the lists and in the main menu. The mod opens the listing, checks that the item and price are the same and confirms it. If the price changed or it was sold, nothing is bought and you are told. If it costs at least twice the usual price of your last price check, the button asks **OK?** and needs a second click.
+- **Buy** on a row buys that listing with one click, in the lists and in the main menu. The mod opens the listing, checks that the item and price are the same and confirms it. If the price changed or it was sold, nothing is bought and you are told. If it costs at least twice the usual price of your last price check, the button asks **OK?** and needs a second click. It also asks when less than 75% of the item's durability is left.
 - **Refresh** the menu with the round arrow at its top left. The round arrow in the price check looks up the item again, and listings that were not there before are marked **NEW**.
 - **Piles** in the main menu show the price of each one under the total.
+- **Durability** is shown on worn items, such as **Dur 60%**.
+- **History**, to the left of the menu, lists what you bought and sold with the price of one. Use **All**, **Bought** and **Sold** to choose, and press **J** on an entry to check its price now. The tooltip of an item you bought says **You paid** and how much. The history is kept on your computer for each account and holds the last 500 trades.
+- **Sold notification:** a note at the top right says what sold and for how much. When the server announces a sale you see it at once. Otherwise the mod notices it the next time you open the auction house: if your number of listings has changed, it looks through **My Listings** once. Listings you cancel do not count. A listing that ended without a buyer cannot be told apart from a sale, and something that sold before the mod saw it is listed as **Unknown item**.
 
-Switch **Auction price lists** and **Quick buy button** on or off under **Item list** in `/eu settings`. With the lists off, or when the screen has no room for them, **J** fills in the server's own search instead.
+Switch **Auction price lists**, **Quick buy button** and **Sold notification** on or off under **Item list** in `/eu settings`. With the lists off, or when the screen has no room for them, **J** fills in the server's own search instead.
 
 ## Items and crafting
 
@@ -103,7 +106,7 @@ Open `/eu settings` > **Chat & players** for Chat manager, Player utilities, and
 - Click a tab above chat; a plain-text draft stays in the input when switching. The selected tab is underlined, unread matches have a count, and arrows page through tabs.
 - **All** includes locally filtered messages. **General** applies hide rules and tab rules that remove matches. Custom tabs can overlap; one message may match several. The Guild tab recognises the guild-channel tag, not public messages from guildmates.
 - Use **Chat manager > Edit and reorder tabs** to create, edit or reorder tabs, including the built-in Trading, Guild, Private Messages and Events tabs. Enable **Show timestamps** in a rule and save it. All and General have their own switches. Timestamps are off by default and show local 24-hour arrival time.
-- Chat preferences set the in-memory history limit (10–1,000; default 100). History may follow you across instances in a session; older messages keep their styling, but their actions become inactive.
+- Chat preferences set how many messages are kept (**Messages kept**, 10–50,000; default 10,000). They are kept until you close the game. History may follow you across instances in a session; older messages keep their styling, but their actions become inactive.
 
 ### Filters and alerts
 
@@ -146,7 +149,7 @@ The map and minimap are new in 1.14.0 and still in beta. The whole world comes w
 
 - **Search** finds places, mobs, items and ores. Click a drop or ore in the details to see every place that has it.
 - **Map Layers** shows or hides each kind of place. Right-click a layer to see only that one. **My crafts** shows the camps and merchants that have what your pinned crafts still need.
-- **Waypoints** at the top, or `/eu waypoints`, lists your destination, saved waypoints and last deaths. Edit or delete them there; **Undo** brings back what you deleted last.
+- **Waypoints** at the top, or `/eu waypoints`, lists your destination, saved waypoints and last deaths. **Edit** changes the name, coordinates and colour. You can paste all three numbers into one box, and an empty Y uses the height of the land. **Undo** brings back what you deleted last.
 - **Areas** light up under your mouse when you zoom in, and while the details of a place are open. Click the map to close the details.
 - **Elder Mines** show their countdown on the map.
 

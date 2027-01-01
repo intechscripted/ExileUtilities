@@ -1,4 +1,4 @@
-ExileUtilities 1.15.0
+ExileUtilities 1.15.1
 MineBounds Exiles | Player guide
 
 INSTALL AND GET STARTED
@@ -6,7 +6,7 @@ INSTALL AND GET STARTED
 Use Minecraft 26.4.1, Java 25 or later, Fabric Loader 0.20.1 or later,
 and Fabric API for Minecraft 26.4.1.
 
-1. Download ExileUtilities-1.15.0.jar from Assets on the v1.15.0 GitHub
+1. Download ExileUtilities-1.15.1.jar from Assets on the v1.15.1 GitHub
    release.
 2. Close Minecraft and replace the previous ExileUtilities JAR in your
    instance's mods folder. The waypoint helper comes in this JAR, so
@@ -58,9 +58,10 @@ Xaero's World Map or Charted is installed.
 
 Search for places, mobs, items and ores. Map Layers shows or hides each
 kind of place. My crafts shows where to get what your pinned crafts still
-need. Waypoints at the top, or /eu waypoints, lists what you saved. Areas
-light up under your mouse when you zoom in. Elder Mines show their
-countdown on the map. The map never shows other players.
+need. Waypoints at the top, or /eu waypoints, lists what you saved. Edit
+changes the name, coordinates and colour of a waypoint. Areas light up under
+your mouse when you zoom in. Elder Mines show their countdown on the map.
+The map never shows other players.
 
 In /eu settings > Map & minimap, choose 3D quality High for the sharpest
 moving map or Low for less work for the graphics card. The minimap can be
@@ -119,12 +120,17 @@ Auction house
   Most recent    what you pay. Green rows cost less than usual.
   Buy            Buys that listing with one click, after checking that the
                  item and price are the same. If it costs at least twice
-                 the usual price, the button asks OK? first.
+                 the usual price, or less than 75% of its durability is
+                 left, the button asks OK? first.
+  History        What you bought and sold, to the left of the menu. Items
+                 you bought also show You paid in their tooltip.
+  Sold note      Says what sold and for how much. If the server does not
+                 announce a sale, you see it when you next open /ah.
   Round arrows   The one on the menu loads the newest listings. The one in
                  the price check searches again and marks NEW listings.
 
-  Switch the price lists and the quick buy button on or off in
-  /eu settings > Item list.
+  Switch the price lists, the quick buy button and the sold
+  notification on or off in /eu settings > Item list.
 
   Switch the wiki and auction keys for items off in /eu settings > Item
   list, and the F7 and F8 keys in /eu settings > Website.
@@ -288,8 +294,8 @@ Chat tabs and timestamps
   Every timestamp switch starts off. Times show local 24-hour arrival
   time.
 
-  Chat preferences sets an in-memory history of 10 to 1,000 messages
-  (100 by default). History can follow you across instances during the
+  Chat preferences sets how many messages are kept, from 10 to 50,000
+  (10,000 by default), until you close the game. History can follow you across instances during the
   game session. Earlier instance messages keep their text styling and
   their actions become inactive.
 

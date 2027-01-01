@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -71,6 +72,9 @@ public final class MapScreen extends Screen {
     private long pointedSince;
     private final List<Hit> hits = new ArrayList<>();
     private EditBox search, name;
+    /** X, Y and Z of the waypoint that is being written. */
+    private final EditBox[] spot = new EditBox[3];
+    private static final String[] AXES = {"X", "Y", "Z"};
     private String query = "", message = "";
     private long messageUntil, lastFrame, turned;
     private List<Row> rows = List.of();
@@ -161,10 +165,18 @@ public final class MapScreen extends Screen {
         search.setHint(Component.literal("Search places, mobs, items"));
         search.setValue(query);
         search.setResponder(this::searched);
-        name = addRenderableWidget(new EditBox(font, LEFT + 8, BELOW + 38, COLUMN - 16, 18, name, Component.literal("Waypoint name")));
+        name = addRenderableWidget(new EditBox(font, LEFT + 8, BELOW + 22, COLUMN - 16, 18, name, Component.literal("Waypoint name")));
         name.setMaxLength(40);
         name.setHint(Component.literal("Name"));
         name.setVisible(form != null);
+        for (int i = 0; i < 3; i++) {
+            spot[i] = addRenderableWidget(new EditBox(font, LEFT + 17 + i * 58, BELOW + 45, 45, 16, spot[i], Component.literal(AXES[i] + " coordinate")));
+            // Long enough to paste all three.
+            spot[i].setMaxLength(40);
+            spot[i].setVisible(form != null);
+            spot[i].setResponder(this::pasted);
+        }
+        if (first && form != null) fill();
         if (form != null) setFocused(name);
         if (!first) return;
         var mc = minecraft;
@@ -192,10 +204,11 @@ public final class MapScreen extends Screen {
     private double smallest() { return Math.min(wide() / 3500.0, tall() / 3100.0); }
     /** The nearest of the usual zoom steps. What was drawn for one of them fits again when the player comes back to it. */
     private double step(double at) { return Math.clamp(Math.pow(1.3, Math.rint(Math.log(at) / Math.log(1.3) * 4) / 4), smallest(), 24); }
-    /** How much of the leaves is drawn. Up close, one can see what is under the trees. */
-    private float leaves(double at) {
-        if (!MapBook.data.clearLeaves) return 1;
-        return (float) (1 - 0.84 * Math.rint(Math.clamp((at * 1080 / tall() - 2.8) / 2.7, 0, 1) * 16) / 16);
+    /** How much of the leaves is drawn. The opacity follows the actual camera zoom, with no jumps. */
+    static float leafOpacity(boolean clearLeaves, double at, int height) {
+        if (!clearLeaves) return 1;
+        double part = Math.clamp((at * 1080 / Math.max(1, height) - 2.8) / 2.7, 0, 1);
+        return (float) (1 - 0.84 * part * part * (3 - 2 * part));
     }
     private static int height(int x, int z) {
         int height = Surveyor.land().height(x, z);
@@ -258,8 +271,10 @@ public final class MapScreen extends Screen {
         lastFrame = now;
         glow = Math.clamp(glow + (lit ? passed : -passed) / 0.22, 0, 1);
         change = Math.min(1, change + passed / 0.25);
-        if (Math.abs(goalScale / scale - 1) > 0.002) {
-            double next = scale * Math.pow(goalScale / scale, part);
+        if (scale != goalScale) {
+            // Keep the mouse anchor even on the final sub-pixel zoom step. Otherwise the
+            // last frame snaps about the middle rather than about the point being zoomed.
+            double next = Math.abs(goalScale / scale - 1) > 0.002 ? scale * Math.pow(goalScale / scale, part) : goalScale;
             if (zoomX >= 0) {
                 var moved = camera().zoomed(next, zoomX, zoomY);
                 goalX = moved.x();
@@ -269,11 +284,14 @@ public final class MapScreen extends Screen {
                 z = goalZ;
             }
             scale = next;
-        } else scale = goalScale;
+        }
         x = near(x, goalX, part, 0.02 / scale);
         z = near(z, goalZ, part, 0.02 / scale);
-        yaw = near(yaw, goalYaw, part, 0.002);
-        tilt = near(tilt, goalTilt, part, 0.002);
+        // Mouse rotation events can arrive at a lower rate than rendered frames. Follow their
+        // target quickly but not instantly, even across the +/- pi wrap in the heading.
+        double turnPart = now - turned < 120_000_000L ? 1 - Math.exp(-passed * 45) : part;
+        yaw = nearAngle(yaw, goalYaw, turnPart, 0.0002);
+        tilt = near(tilt, goalTilt, turnPart, 0.0002);
     }
     /** The view at the end of the movement that is going on. */
     private View arriving() {
@@ -281,6 +299,10 @@ public final class MapScreen extends Screen {
         return camera().zoomed(goalScale, zoomX, zoomY);
     }
     private static double near(double from, double to, double part, double close) { return Math.abs(to - from) < close ? to : from + (to - from) * part; }
+    static double nearAngle(double from, double to, double part, double close) {
+        double delta = Math.IEEEremainder(to - from, 2 * Math.PI);
+        return Math.abs(delta) < close ? to : Math.IEEEremainder(from + delta * part, 2 * Math.PI);
+    }
     /** Keeps the middle on the world. The more of the world is in view, the closer it stays to the middle of the world. */
     private void clampGoal(double at) {
         var kept = kept(new View(goalX, goalZ, at, goalYaw, goalTilt, base, wide(), tall()));
@@ -358,6 +380,7 @@ public final class MapScreen extends Screen {
         selected = m;
         form = null;
         name.setVisible(false);
+        for (var box : spot) box.setVisible(false);
         scroll = 0;
         menu = null;
         setFocused(null);
@@ -381,16 +404,50 @@ public final class MapScreen extends Screen {
         scroll = 0;
         name.setVisible(true);
         name.setValue(next.old == null ? "" : next.old.name());
+        for (var box : spot) box.setVisible(true);
+        fill();
         setFocused(name);
+    }
+    private void fill() {
+        int[] at = {form.x, form.y, form.z};
+        for (int i = 0; i < 3; i++) spot[i].setValue("" + at[i]);
+    }
+    /** All three numbers in one box go to their own boxes. */
+    private void pasted(String text) {
+        var parts = text.strip().split("[\\s,;/]+");
+        if (parts.length != 3 || !Stream.of(parts).allMatch(p -> p.matches(NUMBER))) return;
+        for (int i = 0; i < 3; i++) spot[i].setValue(parts[i]);
+    }
+    private static final String NUMBER = "-?\\d{1,8}(?:\\.\\d{1,20})?";
+    /** The numbers in the boxes, or null after telling what is wrong. Without a height it is the one of the land. */
+    private int[] spot() {
+        int[] at = new int[3];
+        for (int i : new int[]{0, 2, 1}) {
+            String text = spot[i].getValue().strip();
+            if (i == 1 && text.isEmpty()) { at[1] = height(at[0], at[2]); continue; }
+            if (text.matches(NUMBER)) at[i] = (int) Math.floor(Double.parseDouble(text));
+            if (!text.matches(NUMBER) || Math.abs(at[i]) > (i == 1 ? 4096 : 30_000_000)) {
+                setFocused(spot[i]);
+                say("Enter a number for " + AXES[i] + ", such as " + (i == 1 ? "64." : "-120."));
+                return null;
+            }
+        }
+        return at;
     }
     private void saveForm() {
         String label = name.getValue().strip();
         if (label.isEmpty()) label = "Waypoint " + (MapBook.data.points.size() + 1);
-        var point = new MapBook.Point(label, form.x, form.y, form.z, form.color, false);
-        String error = form.old == null ? MapBook.add(point) : MapBook.replace(form.old, point);
+        int[] at = spot();
+        if (at == null) return;
+        var old = form.old;
+        var point = new MapBook.Point(label, at[0], at[1], at[2], form.color, false);
+        boolean moved = at[0] != form.x || at[2] != form.z, leads = old != null && leadsTo(Markers.of(old));
+        String error = old == null ? MapBook.add(point) : MapBook.replace(old, point);
         if (!error.isEmpty()) { say(error); return; }
         MapBook.show(MapBook.OWN, true);
-        select(Markers.of(point), false);
+        // The way there follows.
+        if (leads) lead(label, at[0], at[1], at[2]);
+        select(Markers.of(point), moved);
         say("Saved " + label + ".");
     }
     private void say(String text) { message = text; messageUntil = System.currentTimeMillis() + 4000; }
@@ -470,8 +527,9 @@ public final class MapScreen extends Screen {
             z = goalZ;
             if (goalScale != scale) { goalScale = step(scale); zoomX = -1; }
         } else if (event.isRightMouse() && dragged > 4) {
-            goalYaw = yaw = Math.IEEEremainder(yaw - px / wide() * Math.PI, 2 * Math.PI);
-            if (tilted()) goalTilt = tilt = Math.clamp(tilt + py / tall() * 2, View.LOWEST, View.STEEPEST);
+            goalYaw = Math.IEEEremainder(goalYaw - px / wide() * Math.PI, 2 * Math.PI);
+            if (tilted()) goalTilt = Math.clamp(goalTilt + py / tall() * 2, View.LOWEST, View.STEEPEST);
+            else yaw = goalYaw; // preserve the direct drag of the separate flat-map mode
             turned = System.nanoTime();
         }
         return true;
@@ -521,10 +579,19 @@ public final class MapScreen extends Screen {
     }
     @Override public boolean keyPressed(KeyEvent event) {
         int key = event.key();
-        if (form != null && name.isFocused()) {
+        if (form != null && getFocused() instanceof EditBox box && box != search) {
             if (key == InputConstants.KEY_RETURN) { saveForm(); return true; }
             if (key == InputConstants.KEY_ESCAPE) { select(null, false); return true; }
-            name.keyPressed(event);
+            if (key == InputConstants.KEY_TAB) {
+                var boxes = List.of(name, spot[0], spot[1], spot[2]);
+                var next = boxes.get((boxes.indexOf(box) + (event.hasShiftDown() ? 3 : 1)) % 4);
+                box.setHighlightPos(box.getCursorPosition());
+                setFocused(next);
+                next.moveCursorToEnd(false);
+                next.setHighlightPos(0);
+                return true;
+            }
+            box.keyPressed(event);
             return true;
         }
         if (search.isFocused()) {
@@ -575,6 +642,7 @@ public final class MapScreen extends Screen {
         g.fill(0, 0, width, height, FOG);
         Markers.pixels(g, gui, () -> map(g, gui, mx * gui, my * gui));
         g.nextStratum();
+        if (tilted() && mosaic.loading()) g.centeredText(font, "Loading 3D map…", width / 2, height / 2 - 4, TEXT);
         heading(g);
         boolean room = width >= LEFT + COLUMN + LAYERS + 24;
         left(g);
@@ -599,7 +667,9 @@ public final class MapScreen extends Screen {
         // While it zooms or moves on its own, the place where it will stop is drawn already.
         if (deep) {
             var next = turning ? camera : arriving();
-            mosaic.follow(land, camera, next, turning, pressed == InputConstants.MOUSE_BUTTON_RIGHT, leaves(next.scale()));
+            mosaic.follow(land, camera, next, turning, pressed == InputConstants.MOUSE_BUTTON_RIGHT,
+                    leafOpacity(MapBook.data.clearLeaves, camera.scale(), camera.height()),
+                    leafOpacity(MapBook.data.clearLeaves, next.scale(), next.height()));
             mosaic.draw(g, camera, color);
         } else above(g, land, camera, turning, color);
         g.nextStratum();
@@ -890,9 +960,10 @@ public final class MapScreen extends Screen {
         String error = MapSupport.cancel();
         say(error.isEmpty() ? "Waypoint removed." : error);
     }
-    /** A place with a button at its right end that removes it. */
-    private int removable(GuiGraphicsExtractor g, int px, int py, int w, Marker m, String about, String tip, Runnable open, Runnable remove) {
-        int next = row(g, px, py, w - 20, m, null, m.name(), about, Surveyor.here(minecraft) ? Markers.distance(away(m)) : "", open);
+    /** A place with a button at its right end that removes it, and maybe one that changes it. */
+    private int removable(GuiGraphicsExtractor g, int px, int py, int w, Marker m, String about, String tip, Runnable open, Runnable edit, Runnable remove) {
+        if (edit != null) button(g, px + w - 46, py + 4, 28, "Edit", TEXT, tip("Change its name, coordinates or color"), edit);
+        int next = row(g, px, py, w - (edit == null ? 20 : 50), m, null, m.name(), about, Surveyor.here(minecraft) ? Markers.distance(away(m)) : "", open);
         button(g, px + w - 16, py + 4, 16, "x", 0xFFFF9990, tip(tip), remove);
         return next;
     }
@@ -913,7 +984,7 @@ public final class MapScreen extends Screen {
             py = title(g, "Leading you to", px, py);
             var place = Markers.PLACES.stream().filter(m -> m.x() == target.x() && m.z() == target.z()).findFirst()
                     .orElseGet(() -> Markers.of(new MapBook.Point(target.name(), target.x(), target.y(), target.z(), target.color() & 0xFFFFFF, false)));
-            py = removable(g, px, py, w, place, target.x() + ", " + target.y() + ", " + target.z(), "Stop leading me there", () -> focus(target.x() + 0.5, target.y(), target.z() + 0.5, Math.max(goalScale, 1.2 * gui())), this::stopLeading);
+            py = removable(g, px, py, w, place, target.x() + ", " + target.y() + ", " + target.z(), "Stop leading me there", () -> focus(target.x() + 0.5, target.y(), target.z() + 0.5, Math.max(goalScale, 1.2 * gui())), null, this::stopLeading);
         }
         for (boolean death : new boolean[]{false, true}) {
             var some = points.stream().filter(p -> p.death() == death).toList();
@@ -921,7 +992,7 @@ public final class MapScreen extends Screen {
             py = title(g, death ? "Deaths" : "Saved (" + some.size() + ")", px, py);
             for (var point : some) {
                 var m = Markers.of(point);
-                py = removable(g, px, py, w, m, point.x() + ", " + point.y() + ", " + point.z(), "Delete this waypoint", () -> select(m, true), () -> delete(point));
+                py = removable(g, px, py, w, m, point.x() + ", " + point.y() + ", " + point.z(), "Delete this waypoint", () -> select(m, true), death ? null : () -> edit(new Form(point, point.x(), point.y(), point.z(), point.color())), () -> delete(point));
             }
         }
         return points.isEmpty() && target == null ? wrapped(g, "No waypoints yet. Double-click the map or an icon to go there, or right-click the map to save one.", px, py, w) : py + 2;
@@ -1038,15 +1109,15 @@ public final class MapScreen extends Screen {
         panel(g, LEFT, BELOW, COLUMN, 112);
         int px = LEFT + 8, w = COLUMN - 16, half = (w - 4) / 2;
         g.text(font, form.old == null ? "New waypoint" : "Edit waypoint", px, BELOW + 8, 0xFFF4FAF8, true);
-        g.text(font, form.x + ", " + form.y + ", " + form.z, px, BELOW + 22, DIM, false);
+        for (int i = 0; i < 3; i++) g.text(font, AXES[i], px + i * 58, BELOW + 49, DIM, false);
         for (int i = 0; i < SWATCHES.length; i++) {
-            int color = SWATCHES[i], sx = px + i * 17, sy = BELOW + 64;
+            int color = SWATCHES[i], sx = px + i * 17, sy = BELOW + 67;
             hits.add(new Hit(sx, sy, 15, 15, List.of(), () -> form.color = color, null));
             g.fill(sx, sy, sx + 15, sy + 15, form.color == color ? 0xFFFFFFFF : LINE);
             g.fill(sx + 2, sy + 2, sx + 13, sy + 13, 0xFF000000 | color);
         }
-        button(g, px, BELOW + 88, half, "Save", OPEN, List.of(), this::saveForm);
-        button(g, px + half + 4, BELOW + 88, half, "Cancel", TEXT, List.of(), () -> select(null, false));
+        button(g, px, BELOW + 89, half, "Save", OPEN, List.of(), this::saveForm);
+        button(g, px + half + 4, BELOW + 89, half, "Cancel", TEXT, List.of(), () -> select(null, false));
     }
 
     private void layers(GuiGraphicsExtractor g) {

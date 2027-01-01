@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 
 /** What one page of the server's auction menu says: its buttons, its place in the list and its listings. */
-record AuctionView(Map<Button, ClickEvent> buttons, Sort sort, String query, int page, int pages, List<Listing> listings, String offer) {
+record AuctionView(Map<Button, ClickEvent> buttons, Sort sort, String query, int page, int pages, List<Listing> listings, String offer, int used) {
     enum Button {
         BROWSE("browse"), MINE("my listings"), SELL("sell"), SEARCH("search and filter"), CLEAR("clear search"), SORT("sort"), NEXT("next page"),
         PREVIOUS("previous page"), CLOSE("close"), BACK("back"), BUY("buy");
@@ -40,7 +40,8 @@ record AuctionView(Map<Button, ClickEvent> buttons, Sort sort, String query, int
         boolean own() { return seller.equals(OWN); }
         String title() { return name + (count > 1 ? " x" + count : ""); }
         double each() { return (double) price / count; }
-        boolean same(Listing other) { return count == other.count && price == other.price && seller.equals(other.seller) && name.equals(other.name); }
+        /** A worn item is not the same as a new one, even when one seller asks the same for both. */
+        boolean same(Listing other) { return count == other.count && price == other.price && seller.equals(other.seller) && name.equals(other.name) && stack.getDamageValue() == other.stack.getDamageValue(); }
         boolean sameOffer(Listing other) { return open.equals(other.open); }
         /** How long ago it was listed. Longer than a year when the menu does not say. */
         long seconds() {
@@ -51,7 +52,7 @@ record AuctionView(Map<Button, ClickEvent> buttons, Sort sort, String query, int
         }
     }
     private static final String OWN = "Yours";
-    private static final Pattern AGE = Pattern.compile("(\\d{1,9})([smhdw])"), PRICE = Pattern.compile("[\\d,]{1,24}"), PAGE = Pattern.compile("([\\d,]{1,9})/([\\d,]{1,9})"),
+    private static final Pattern AGE = Pattern.compile("(\\d{1,9})([smhdw])"), PRICE = Pattern.compile("[\\d,]{1,24}"), PAGE = Pattern.compile("([\\d,]{1,9})/([\\d,]{1,9})"), USED = Pattern.compile("(\\d{1,4}) of \\d{1,4} listing slots"),
             BY = Pattern.compile("(?:by (\\S+)|(Yours))(?: - (.+?)(?: ago)?)?");
 
     /** A page of the list that everyone sees, and not the player's own listings or a purchase. */
@@ -74,7 +75,7 @@ record AuctionView(Map<Button, ClickEvent> buttons, Sort sort, String query, int
         var sort = new Sort[1];
         var query = new String[]{""};
         var offer = new String[]{""};
-        int[] at = {1, 1};
+        int[] at = {1, 1}, used = {-1};
         for (var component : AuctionControls.text(dialog)) component.visitWithoutResult((style, part) -> {
             // The menu moves its text around with characters that have no letters.
             String text = part.replaceAll("\\p{Co}+", "").strip();
@@ -91,6 +92,8 @@ record AuctionView(Map<Button, ClickEvent> buttons, Sort sort, String query, int
                 var button = Button.of(tip);
                 if (button != null) buttons.putIfAbsent(button, event);
                 if (button == Button.SORT) sort[0] = Sort.of(tip);
+                // How many listings the player has.
+                if (button == Button.MINE) { var slots = USED.matcher(tip); if (slots.find()) used[0] = Integer.parseInt(slots.group(1)); }
                 // The button itself says what it buys, and for how much.
                 if (button == Button.BUY) offer[0] = tip.lines().filter(line -> !line.isBlank()).skip(1).findFirst().orElse("");
                 // The search field shows what was searched for.
@@ -102,7 +105,19 @@ record AuctionView(Map<Button, ClickEvent> buttons, Sort sort, String query, int
             texts.clear();
             return Optional.empty();
         }, Style.EMPTY);
-        return new AuctionView(buttons, sort[0], buttons.containsKey(Button.CLEAR) ? query[0] : "", at[0], at[1], List.copyOf(listings), offer[0]);
+        return new AuctionView(buttons, sort[0], buttons.containsKey(Button.CLEAR) ? query[0] : "", at[0], at[1], List.copyOf(listings), offer[0], used[0]);
+    }
+    /** The words and tips of a page in short, for the log. */
+    static String describe(Dialog dialog) {
+        var words = new java.util.LinkedHashSet<String>();
+        for (var component : AuctionControls.text(dialog)) component.visitWithoutResult((style, part) -> {
+            String text = part.replaceAll("\\p{Co}+", "").strip();
+            if (!text.isEmpty()) words.add(text);
+            if (style.getClickEvent() != null && style.getHoverEvent() instanceof HoverEvent.ShowText hover) words.add("[" + hover.value().getString().replaceAll("\\p{Co}+", "").strip().replaceAll("\\s*\\n\\s*", " / ") + "]");
+            return Optional.empty();
+        }, Style.EMPTY);
+        String all = String.join(" | ", words);
+        return all.length() > 1500 ? all.substring(0, 1500) : all;
     }
     private static Listing listing(List<String> texts, ItemStackTemplate item, ClickEvent open) {
         long price = -1;

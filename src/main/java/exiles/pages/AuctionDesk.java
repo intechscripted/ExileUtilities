@@ -29,7 +29,8 @@ import net.minecraft.world.item.ItemStack;
 /**
  * Compares prices behind the auction menu. It turns the server's own pages, one at a time and only after the player asks for it,
  * and keeps the answers off the screen. Afterwards the menu goes back to where the player left it. It buys only the one listing whose
- * buy button the player pressed, and only when the server's own page asks for the same price.
+ * buy button the player pressed, and only when the server's own page asks for the same price. When the number of the player's own
+ * listings has changed since the last visit, it also reads those once, to find out what was sold.
  */
 public final class AuctionDesk {
     /** What the server filters its list by. */
@@ -76,6 +77,7 @@ public final class AuctionDesk {
     private static final int WHOLE = 12, NEWEST_PAGES = 7, CHEAPEST_PAGES = 5;
     private static final int MOST_STEPS = 50, PAUSE = 1, PAGES_BACK = 5;
     private static final long SECOND = 1_000_000_000L;
+    private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
 
     /** What the lists show, or null. */
     static Search search;
@@ -93,6 +95,19 @@ public final class AuctionDesk {
     private static long askedAt, refreshedAt, openingAt, pendingUntil, seenAt;
     private static Listing opening;
     private static final Set<ClickEvent> opened = new HashSet<>();
+    /** Every button that was used, by the player or by this class. The server answers each of them only once. */
+    private static final Set<ClickEvent> spent = new HashSet<>();
+    /** The button that the player pressed last, while the server has not answered it. */
+    private static Button waiting;
+    private static Screen waitingOn;
+    private static long waitingAt;
+    /** When the player last clicked in the menu. The answer to that must not be taken for one to a question of this class. */
+    private static long clickedAt;
+    /** Whether the player's own listings should be read, whether that is going on, how often it was begun in this visit, and how many there were when it was last done. */
+    private static boolean look, looking;
+    private static int looks, lookedAt = -1;
+    /** The player can have 12 listings, so there are never this many pages of them. */
+    private static final int OWN_PAGES = 8, LOOKS = 4;
     private static String pending;
     private static ItemStack pendingIcon;
 
@@ -112,10 +127,15 @@ public final class AuctionDesk {
     private static long boughtAt, tradeAt, noticeAt;
     private static boolean seekToBuy, gone, retried;
     private static String notice = "";
+    /** What the last buy button said that it buys. */
+    private static String offered = "";
+    /** Whether the menu on the screen came from the auction house. A form to sell something counts too. */
+    private static boolean visit;
 
     private AuctionDesk() {}
 
     static boolean on() { return Settings.active.enabled(Settings.Feature.AUCTION_LISTS); }
+    static boolean visiting() { return visit; }
     static boolean busy() { return answer != null || next != null || queued != null; }
 
     /** The auction menu on this screen, or null. The search form is not one. */
@@ -127,6 +147,12 @@ public final class AuctionDesk {
             readView = AuctionControls.auctionMenu(dialog) && dialog.common().inputs().isEmpty() ? AuctionView.read(dialog) : null;
         }
         return readView;
+    }
+
+    /** The menu on this screen even when it is a form of the auction house, because that has the same tabs. */
+    private static AuctionView tabs(Screen screen) {
+        var view = view(screen);
+        return view != null || !(screen instanceof AuctionDialogAccess access) || !AuctionControls.auctionMenu(access.exilesDialog()) ? view : AuctionView.read(access.exilesDialog());
     }
 
     // ---- What the player does ----
@@ -185,6 +211,7 @@ public final class AuctionDesk {
     static void open(Listing listing) {
         if (search != null) search.picked = listing;
         pauseSearch();
+        AuctionHistory.touched(listing, true);
         if (boughtAt == 0) {
             bought = listing;
             tradeAt = System.nanoTime();
@@ -251,6 +278,11 @@ public final class AuctionDesk {
     }
     /** Reads how a purchase ended. The server says so in the chat. */
     static void heard(String text) {
+        if (AuctionHistory.ready()) {
+            // Other shops use the same words.
+            boolean here = connection != null && System.nanoTime() - seenAt < 10 * SECOND;
+            AuctionHistory.heard(text, here ? bought : null, here ? offered : "");
+        }
         if (System.nanoTime() - tradeAt > 5 * SECOND) return;
         String said = AuctionSearch.label(text);
         var target = boughtAt != 0 || buying == null ? bought : buying;
@@ -277,17 +309,79 @@ public final class AuctionDesk {
             filter = new Filter(fields);
             return true;
         }
-        var view = view(screen);
-        if (view == null || !busy()) return true;
+        var view = tabs(screen);
+        if (view == null) return true;
+        clickedAt = System.nanoTime();
         var button = view.button(event);
-        if (button == Button.CLOSE) return true;
-        if (view.browse() && button != null && button != Button.SELL && button != Button.MINE && button != Button.BUY) start(() -> back(() -> {
+        if (button == null) for (var listing : view.listings()) if (event.equals(listing.open())) AuctionHistory.touched(listing, view.browse());
+        AuctionHistory.pressed(button);
+        if (!on() || button == Button.CLOSE || button == null && view(screen) == null) return true;
+        boolean fresh = spent.add(event);
+        if (button == null || button == Button.BUY) {
+            if (!busy()) return true;
+            start(() -> send(event));
+            return false;
+        }
+        // A second click while the first one is still on its way.
+        if (!fresh && waiting == button && waitingOn == screen) return false;
+        if (fresh && !busy()) {
+            waiting = button;
+            waitingOn = screen;
+            waitingAt = System.nanoTime();
+            return true;
+        }
+        start(() -> lead(button));
+        return false;
+    }
+    /** Goes where this button leads, when the one on the screen can no longer be used or the server is somewhere else. */
+    private static void lead(Button button) {
+        if (button == Button.BROWSE || button == Button.BACK) { list(AuctionDesk::show); return; }
+        if (button == Button.MINE || button == Button.SELL) {
+            var same = at == null ? null : at.buttons().get(button);
+            if (same != null && !spent.contains(same)) { clickedAt = System.nanoTime(); send(same); return; }
+        }
+        list(() -> {
             var same = at.buttons().get(button);
             show();
+            clickedAt = System.nanoTime();
             if (same != null) send(same);
-        }));
-        else start(() -> send(event));
-        return false;
+        });
+    }
+    /** Turns to the list where the player left it, over a page that is not on the screen yet. */
+    private static void list(Runnable then) {
+        if (held == null) at = null;
+        if (home == null) home = last;
+        back(then);
+    }
+
+    // ---- The player's own listings ----
+
+    private static void lookAtOwn() {
+        looks++;
+        if (at == null || !at.buttons().containsKey(Button.MINE) || !at.buttons().containsKey(Button.BROWSE)) return;
+        looking = true;
+        home = last;
+        var own = new ArrayList<Listing>();
+        press(Button.MINE, () -> readOwn(own, List.of(), 1));
+    }
+    private static void readOwn(List<Listing> own, List<Listing> before, int page) {
+        var now = at.listings();
+        // A page without a number only counts when it is not the one before it again.
+        boolean turned = at.page() == page || at.pages() == 1 && !alike(now, before);
+        if (turned) own.addAll(now);
+        boolean more = at.page() < at.pages() || own.size() < AuctionHistory.used();
+        if (turned && more && page < OWN_PAGES && at.buttons().containsKey(Button.NEXT)) { press(Button.NEXT, () -> readOwn(own, now, page + 1)); return; }
+        looking = false;
+        lookedAt = AuctionHistory.used();
+        // Otherwise it is not the player's own page after all.
+        boolean mine = !at.browse() || own.stream().allMatch(Listing::own);
+        if (!mine || !AuctionHistory.all(own)) LOG.info("Auction: read {} of {} own listings, page {} ({}/{}), buttons {}: {}", own.size(), AuctionHistory.used(), page, at.page(), at.pages(), at.buttons().keySet(), held == null ? "" : AuctionView.describe(held.value()));
+        press(Button.BROWSE, () -> back(AuctionDesk::show));
+    }
+    private static boolean alike(List<Listing> one, List<Listing> two) {
+        if (one.size() != two.size()) return false;
+        for (int i = 0; i < one.size(); i++) if (!one.get(i).same(two.get(i))) return false;
+        return true;
     }
 
     // ---- What the server answers ----
@@ -296,6 +390,7 @@ public final class AuctionDesk {
     public static boolean shown(Holder<Dialog> holder) {
         var mc = Minecraft.getInstance();
         if (passing || !mc.isSameThread() || !on()) return false;
+        waiting = null;
         var dialog = holder.value();
         boolean auction = AuctionControls.auctionMenu(dialog), form = !dialog.common().inputs().isEmpty();
         if (answer != null) {
@@ -309,6 +404,7 @@ public final class AuctionDesk {
             }
             if (!form) {
                 at = AuctionView.read(dialog);
+                learn();
                 held = holder;
                 var waiting = queued;
                 queued = null;
@@ -317,9 +413,12 @@ public final class AuctionDesk {
             use.accept(dialog);
             return true;
         }
-        if (!auction || form) return false;
+        if (!auction) return false;
         connect(mc);
+        visit = true;
+        if (form) return false;
         at = AuctionView.read(dialog);
+        learn();
         held = null;
         opening = null;
         boughtAt = 0;
@@ -331,7 +430,12 @@ public final class AuctionDesk {
             return held != null || busy();
         }
         settle();
+        look = AuctionHistory.ready() && AuctionHistory.due() && AuctionHistory.used() != lookedAt && looks < LOOKS;
         return false;
+    }
+    private static void learn() {
+        if (!at.offer().isEmpty()) offered = at.offer();
+        AuctionHistory.seen(at);
     }
     /** The list on the screen is the one the player chose. */
     private static void settle() {
@@ -349,6 +453,7 @@ public final class AuctionDesk {
         if (connection != mc.getConnection()) { reset(); return; }
         long now = System.nanoTime();
         var screen = mc.gui.screen();
+        if (!(screen instanceof DialogScreen<?>)) { visit = false; if (!reopening) { lookedAt = -1; looks = 0; look = false; } }
         // Prices of an earlier visit are out of date.
         if (screen instanceof DialogScreen<?> || pending != null || busy()) seenAt = now;
         else if (search != null && now - seenAt > 2 * SECOND) { search = null; version++; }
@@ -361,9 +466,26 @@ public final class AuctionDesk {
                 if (view.browse() && AuctionPanels.fits(mc, screen)) begin(name, pendingIcon); else AuctionSearch.fill(mc, name);
             }
         }
+        if (waiting != null) {
+            var button = waiting;
+            if (screen != waitingOn) waiting = null;
+            else if (!busy() && now - waitingAt > 2 * SECOND) {
+                // The server did not react. The menu is opened again and the button pressed there.
+                waiting = null;
+                held = null;
+                at = null;
+                start(() -> lead(button));
+            }
+        }
+        if (look && !busy() && pending == null && waiting == null && opening == null && boughtAt == 0 && now - clickedAt > 1.5 * SECOND) {
+            var view = view(screen);
+            // It waits while the player is on another page of the menu.
+            if (home == null && view != null && view.browse() && last.page() <= PAGES_BACK) { look = false; start(AuctionDesk::lookAtOwn); }
+        }
         if (busy() && !reopening && !(screen instanceof DialogScreen<?>)) {
             // The player closed the menu. An answer that is still on its way stays off the screen.
             next = queued = null;
+            looking = false;
             if (answer != null) answer = dialog -> {};
             if (job != null) job.busy = false;
             job = null;
@@ -433,9 +555,16 @@ public final class AuctionDesk {
         filter = null;
         home = null;
         pending = null;
-        reopening = false;
+        reopening = visit = false;
+        offered = "";
         refreshedAt = 0;
         opened.clear();
+        spent.clear();
+        waiting = null;
+        waitingOn = null;
+        look = looking = false;
+        looks = 0;
+        lookedAt = -1;
         buying = bought = null;
         seekToBuy = false;
         boughtAt = tradeAt = noticeAt = 0;
@@ -445,6 +574,8 @@ public final class AuctionDesk {
     /** Ends the work and shows where the server is now, so that the buttons on the screen work. */
     private static void stop(String problem) {
         next = queued = null;
+        if (looking) LOG.info("Auction: could not read the own listings. {}", problem);
+        looking = false;
         if (search != null) { search.busy = false; search.problem = problem; }
         job = null;
         if (seekToBuy || buying != null || retried) tell("Not bought. " + problem);
@@ -467,6 +598,9 @@ public final class AuctionDesk {
     /** Replaces what is being done. A question that is still open is answered first. */
     private static void start(Runnable run) {
         next = null;
+        // The player did something else while their listings were read. That is begun again afterwards.
+        if (looking) look = looks < LOOKS;
+        looking = false;
         job = null;
         seek = null;
         buying = null;
@@ -475,6 +609,7 @@ public final class AuctionDesk {
         if (answer != null) queued = run; else run.run();
     }
     private static void send(ClickEvent event) {
+        spent.add(event);
         if (event instanceof ClickEvent.Custom custom) Minecraft.getInstance().getConnection().send(new ServerboundCustomClickActionPacket(custom.id(), custom.payload()));
     }
     /** Asks the server for one page and waits for it, after a short pause. */
@@ -492,6 +627,8 @@ public final class AuctionDesk {
         if (button == Button.BUY || button == Button.SELL) throw new IllegalArgumentException(button.name());
         var event = at.buttons().get(button);
         if (event == null) stop("The auction house looks different than expected.");
+        // The page on the screen, where the player used it already. The menu is opened again for a new one.
+        else if (spent.contains(event)) { at = null; ask(() -> Minecraft.getInstance().getConnection().sendCommand("ah"), dialog -> then.run()); }
         else ask(() -> send(event), dialog -> then.run());
     }
     /** Turns the server's list to this place, one step after another. */

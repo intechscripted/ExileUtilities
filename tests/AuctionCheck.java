@@ -61,7 +61,7 @@ public final class AuctionCheck {
         check(prices.cheap().getFirst().count() == 10 && prices.recent().getFirst().price() == 90 && AuctionPanels.Prices.of(List.of()) == null);
         check(AuctionPanels.gems(17333.3).equals("17,333") && AuctionPanels.gems(2.5).equals("2.5") && AuctionPanels.gems(3).equals("3") && AuctionPanels.gems(1e12).equals("1T") && AuctionPanels.gems(1.25e9).equals("1.25B") && AuctionPanels.gems(3e8).equals("300M"));
         // On every usual window the lists stay on the screen and off the menu.
-        int shown = 0;
+        int shown = 0, with = 0;
         for (int[] window : new int[][]{{1920, 1080}, {1905, 1017}, {2560, 1440}, {3840, 2160}, {1366, 768}, {1280, 720}, {854, 480}, {1600, 900}, {2560, 1080}, {1440, 900}})
             for (int scale = 1; scale <= Math.min(window[0] / 320, window[1] / 240); scale++) {
                 int width = Math.ceilDiv(window[0], scale), height = Math.ceilDiv(window[1], scale);
@@ -71,17 +71,64 @@ public final class AuctionCheck {
                 double z = layout.zoom();
                 var menu = layout.menu();
                 // As much room on the left as on the right.
-                double left = Math.min(menu.left(), layout.cheapest().x() * z), right = Math.max((layout.item().x() + layout.item().w()) * z, (layout.newest().x() + layout.newest().w()) * z);
-                check(Math.abs(left - (width - right)) <= 2.5);
+                double left = Math.min(menu.left(), layout.cheapest().x() * z), past = layout.history() == null ? left : layout.history().x() * z, right = Math.max((layout.item().x() + layout.item().w()) * z, (layout.newest().x() + layout.newest().w()) * z);
+                // The history may stand in the free space on the left, or everything moves aside for it together.
+                check(Math.abs(left - (width - right)) <= 2.5 || Math.abs(past - (width - right)) <= 2.5);
+                if (layout.history() != null) with++;
                 check(menu.top() >= 12 || menu.top() == Math.min(78, (height - 163) / 2));
                 check(Math.abs(z * scale - Math.rint(z * scale)) < 1e-9);
-                for (var box : List.of(layout.cheapest(), layout.newest(), layout.item())) {
+                for (var box : java.util.stream.Stream.of(layout.cheapest(), layout.newest(), layout.item(), layout.history()).filter(Objects::nonNull).toList()) {
                     check(box.x() * z >= 0 && box.y() * z >= 0 && (box.x() + box.w()) * z <= width + 0.01 && (box.y() + box.h()) * z <= height + 0.01);
                     check((box.x() + box.w()) * z <= menu.left() || box.x() * z >= menu.right() || (box.y() + box.h()) * z <= menu.top() || box.y() * z >= menu.bottom());
                 }
                 check(AuctionPanels.Layout.rows(layout.cheapest()) >= 2 && AuctionPanels.Layout.rows(layout.newest()) >= 2);
             }
-        System.out.println(shown + " window sizes fit");
+        System.out.println(shown + " window sizes fit, " + with + " with the history beside the menu");
+        history(stack, view);
+    }
+    static AuctionHistory.Own own(String name, int count, long price) { return new AuctionHistory.Own(name, count, price, 0, net.minecraft.world.item.ItemStack.EMPTY); }
+    static void history(net.minecraft.world.item.ItemStack none, AuctionView view) {
+        check(view.used() == -1);
+        check(AuctionHistory.amount("\ua455 Your item sold for \ua45b25,000.") == 25000 && AuctionHistory.amount("sold for \ua45b7,000") == 7000 && AuctionHistory.amount("sold for 1.2M.") == -1 && AuctionHistory.amount("nothing") == -1);
+        var book = new AuctionHistory.Book();
+        var core = own("Unstable Core Lv. I", 1, 99000);
+        var candy = own("Pet Candy", 4, 99000);
+        // The same page twice does not make more listings of it, but the same thing listed twice does.
+        check(book.some(List.of(core, candy)) && !book.some(List.of(core, candy)) && book.listed.size() == 2);
+        check(book.some(List.of(core, core)) && book.listed.size() == 3);
+        // Three listings had this price, and not all were the same item.
+        book.sold(99000, 5);
+        check(book.trades.getFirst().unsure() && book.listed.size() == 2);
+        // Afterwards both cores are still there, so it was the candy.
+        check(book.all(List.of(core, core), 0, 5).isEmpty() && !book.trades.getFirst().unsure() && book.trades.getFirst().title().equals("Pet Candy x4") && book.trades.getFirst().each() == 24750);
+        book.sold(99000, 6);
+        check(!book.trades.getFirst().unsure() && book.trades.getFirst().name().equals("Unstable Core Lv. I") && book.listed.size() == 1);
+        book.sold(123, 7);
+        check(book.trades.getFirst().name().equals(AuctionHistory.UNKNOWN) && book.listed.size() == 1);
+        book.bought("Unstable Core Lv. I", 1, 60000, none, 8);
+        book.bought("Unstable Core Lv. II", 3, 300000, none, 9);
+        book.bought("Unstable Corer", 1, 5, none, 10);
+        check(book.buys("Unstable Core").size() == 2 && book.buys("unstable core lv. i").size() == 1 && book.buys("Unstable Core Lv. I").getFirst().price() == 60000 && book.buys("Core").isEmpty() && book.buys("").isEmpty());
+        check(AuctionHistory.average(book.buys("Unstable Core")) == 90000);
+        // What is gone was sold, unless the player took it back.
+        var shop = new AuctionHistory.Book();
+        check(shop.all(List.of(core, core, candy), 0, 1).isEmpty() && shop.trades.isEmpty() && shop.listed.size() == 3);
+        var sold = shop.all(List.of(core, candy), 0, 2);
+        check(sold.size() == 1 && sold.getFirst().sold() && sold.getFirst().late() && sold.getFirst().price() == 99000 && shop.trades.equals(sold) && shop.all(List.of(core, candy), 0, 3).isEmpty());
+        check(shop.canceled(candy) && !shop.canceled(own("Other", 1, 5)) && shop.all(List.of(core), 0, 4).isEmpty());
+        check(shop.all(List.of(), 1, 5).isEmpty() && shop.trades.size() == 1);
+        // A new listing has no name until its page is seen. It may be gone before that.
+        shop.listed(500);
+        shop.listed(700);
+        check(shop.some(List.of(own("Drift", 2, 500))) && shop.listed.size() == 2 && shop.listed.getLast().name().equals("Drift"));
+        check(shop.all(List.of(own("Drift", 2, 500)), 0, 6).getFirst().name().equals(AuctionHistory.UNKNOWN) && shop.listed.size() == 1);
+        // Another price or another way to write the name is not a sale.
+        check(shop.all(List.of(own("Drift", 2, 450)), 0, 7).isEmpty() && shop.all(List.of(own("Drift Lv. I", 2, 450)), 0, 8).isEmpty() && !shop.some(List.of(own("Drift", 2, 450))));
+        // One was sold and the same thing put up again for more.
+        shop.listed(900);
+        check(shop.all(List.of(own("Drift Lv. I", 2, 900)), 0, 9).getFirst().price() == 450);
+        for (int i = 0; i < 600; i++) book.bought("a", 1, i + 1, none, i);
+        check(book.trades.size() == AuctionHistory.Book.MOST && book.trades.getFirst().price() == 600);
     }
     static void fail(Object reason) { throw new AssertionError(reason); }
     public static void main(String[] args) throws Exception {

@@ -58,7 +58,12 @@ public final class Surveyor {
     /** The large map was opened. */
     static void busy() { Artist.scene().busy(true); }
     /** The large map was closed. */
-    static void rest() { var map = land(); worker().execute(() -> { Artist.scene().busy(false); map.rest(); }); }
+    static void rest() {
+        // Minecraft can remove the open screen after its client-stopping callback has shut the worker down.
+        if (worker != null && worker.isShutdown()) { Artist.scene().busy(false); return; }
+        var map = land();
+        worker().execute(() -> { Artist.scene().busy(false); map.rest(); });
+    }
 
     /** The surroundings under a roof, or null in the open. */
     static Terrain cave() { return ceiling == OPEN ? null : cave; }

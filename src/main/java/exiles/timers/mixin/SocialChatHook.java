@@ -28,8 +28,11 @@ abstract class SocialChatHook {
     private void filter(GuiMessage msg,CallbackInfo ci){if(!SocialChat.visible(msg))ci.cancel();}
     @Redirect(method="addMessageToDisplayQueue",at=@At(value="INVOKE",target="Lnet/minecraft/client/multiplayer/chat/GuiMessage;splitLines(Lnet/minecraft/client/gui/Font;I)Ljava/util/List;"))
     private List<?> decorate(GuiMessage msg,Font font,int width){return SocialChat.decorate(msg).splitLines(font,width);}
-    @ModifyConstant(method={"addMessageToQueue","addMessageToDisplayQueue"},constant=@Constant(intValue=100))
+    @ModifyConstant(method="addMessageToQueue",constant=@Constant(intValue=100))
     private int historyLimit(int value){return SocialChat.limit(value);}
+    /** This list holds lines. A long message takes several, and must not push older ones out. */
+    @ModifyConstant(method="addMessageToDisplayQueue",constant=@Constant(intValue=100))
+    private int lineLimit(int value){return SocialChat.limit(value)*4;}
     @Inject(method="deleteMessage",at=@At("HEAD"))
     private void forget(MessageSignature signature,CallbackInfo ci){SocialChat.deletion(signature);}
 }

@@ -14,10 +14,13 @@ public final class SocialConfig {
     public boolean alertHidden=false, multipleAlerts=false;
     public String pinColor="55CBCD";
     public String protectedCategories="Staff, Guild, Private, Events, Requests, Announcements, Server";
-    public int history=100;
+    public int history=10000;
+    /** False in files from when 100 messages were kept unless the player chose something else. */
+    public boolean longHistory;
     public List<Rule> filterRules=new ArrayList<>(), alertRules=new ArrayList<>(), tabRules=new ArrayList<>();
     public Rule mentions=new Rule("Personal mentions","");
     public Map<String,Note> notebook=new LinkedHashMap<>();
+    static final int MOST=50000;
     static final Gson JSON=new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     static SocialConfig active;
     static boolean unreadable;
@@ -80,7 +83,7 @@ public final class SocialConfig {
         return active;
     }
     static SocialConfig load(Path p)throws IOException{
-        if(!Files.exists(p))return new SocialConfig();
+        if(!Files.exists(p)){var fresh=new SocialConfig();fresh.longHistory=true;return fresh;}
         try(var in=Files.newBufferedReader(p)){
             var cfg=Objects.requireNonNull(JSON.fromJson(in,SocialConfig.class));
             for(var list:List.of(cfg.filterRules,cfg.alertRules,cfg.tabRules,List.of(cfg.mentions))){
@@ -89,7 +92,8 @@ public final class SocialConfig {
             }
             for(var n:cfg.notebook.values())List.of(n.name,n.tags,n.text);
             List.of(cfg.protectedCategories,cfg.pinColor);
-            cfg.history=Math.clamp(cfg.history,10,1000);return cfg;
+            if(!cfg.longHistory&&cfg.history==100)cfg.history=10000;
+            cfg.longHistory=true;cfg.history=Math.clamp(cfg.history,10,MOST);return cfg;
         }
     }
     static void write(Path path,SocialConfig cfg)throws IOException{

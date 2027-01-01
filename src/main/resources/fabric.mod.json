@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "exiles_utilities",
-  "version": "1.15.0",
+  "version": "1.15.1",
   "name": "ExileUtilities",
   "environment": "client",
   "entrypoints": {

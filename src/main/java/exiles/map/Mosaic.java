@@ -19,8 +19,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.joml.Matrix3x2f;
 
 /**
- * The large map in 3D. Its picture is made of squares that stay on the graphics card, so what was drawn once stays sharp wherever it moves.
- * A new zoom or angle needs new squares. Until they are ready, the ones from before are stretched or turned into their place.
+ * The large map in 3D. Relief renders one static world model from the current camera, even when it stops moving.
+ * CPU-rendered squares are only a fallback when the graphics card cannot render the model.
  * Use it on the render thread only.
  */
 final class Mosaic {
@@ -63,7 +63,7 @@ final class Mosaic {
     private final ArrayList<Level> levels = new ArrayList<>();
     /** A quick picture with fewer pixels, for places that have no square yet and while the map turns. */
     private final Canvas rough = new Canvas();
-    /** The blocks themselves, for as long as the squares are not there. */
+    /** The primary renderer: the blocks themselves, projected with depth from the current view. */
     private final Relief relief = new Relief();
     private boolean solid;
     private float veil;
@@ -73,6 +73,9 @@ final class Mosaic {
     private long frame, waitUntil;
     private int fashion;
     private View exact, last;
+    private View lastCamera;
+    private long movedAt;
+    private volatile boolean exacting;
     private double speedX, speedY;
     /** How many squares in view are not there yet, and how many of them have no other sharp square in their place. */
     private int missing, bare;
@@ -84,14 +87,44 @@ final class Mosaic {
     }
 
     /** Call in every frame, with the view on the screen and the one where the movement ends. */
-    void follow(Terrain land, View now, View next, boolean turns, boolean held, float leaves) {
+    void follow(Terrain land, View now, View next, boolean turns, boolean held, float leaves, float nextLeaves) {
         Artist.dress();
         frame++;
         if (fashion != Artist.fashion()) { fashion = Artist.fashion(); empty(); }
-        take();
-        if (next.width() < 1 || next.height() < 1 || System.nanoTime() < waitUntil) return;
+        if (next.width() < 1 || next.height() < 1) { solid = false; return; }
+        boolean wasSolid = solid;
+        long time = System.nanoTime();
+        if (!now.equals(lastCamera)) { lastCamera = now; movedAt = time; }
+        boolean idle = !turns && now.equals(next) && time - movedAt >= 250_000_000L;
         veil = leaves;
-        solid = relief.want(now, next, Artist.HELPERS, settled && !turns, leaves);
+        // Geometry prefetch is independent of the CPU fallback's tile queue. It keeps land around
+        // the current camera ready to draw before the next drag or rotation starts. Only do optional
+        // prefetch after actual camera movement stops (dragging updates both pose and goal).
+        solid = relief.want(now, next, Artist.HELPERS, idle, leaves);
+        if (solid) {
+            if (!wasSolid) {
+                // Stop outstanding CPU tile/rough work so it cannot compete with the geometry jobs.
+                give();
+                goal = null;
+                settled = false;
+                rough.clear();
+            }
+            // Completed pixels from the previously stopped CPU tasks are no longer visible.
+            // Do not spend GPU transfer time or allocate more textures for them.
+            for (Done nextTile; (nextTile = done.poll()) != null;) making.remove(nextTile.spot);
+            rough.take();
+            turning = turns;
+            if (idle) exact(land, next);
+            return;
+        }
+        if (wasSolid) { turning = false; last = null; }
+        // Building GPU geometry is the normal startup path, not a reason to start a
+        // second incompatible CPU renderer that fights for the same worker threads.
+        if (!relief.unsupported()) return;
+        take();
+        if (System.nanoTime() < waitUntil) return;
+        // CPU pictures still use a small number of cache keys, but that never quantizes the model.
+        float fallbackLeaves = (float) (1 - 0.84 * Math.round((1 - (turns ? leaves : nextLeaves)) / 0.84 * 16) / 16);
         if (turns) {
             if (!turning) {
                 turning = true;
@@ -106,15 +139,14 @@ final class Mosaic {
             }
             settled = false;
             last = null;
-            if (solid) { rough.take(); return; }
             // A little larger than the screen and a little ahead, because the map turns on while this is drawn.
             var soon = ahead(now);
-            rough.rough(land, larger(soon), Artist.HELPERS, time(), leaves);
+            rough.rough(land, larger(soon), Artist.HELPERS, time(), fallbackLeaves);
             last = null;
             return;
         }
         turning = false;
-        var level = new Level(next.scale(), next.yaw(), next.tilt(), leaves);
+        var level = new Level(next.scale(), next.yaw(), next.tilt(), fallbackLeaves);
         if (!level.equals(goal)) {
             give();
             goal = level;
@@ -124,7 +156,7 @@ final class Mosaic {
         }
         pace(now);
         work(land, next, held);
-        exact(land, next);
+        if (idle) exact(land, next);
     }
     private static View larger(View view) { return view.sized((int) (view.width() * 1.12), (int) (view.height() * 1.12)); }
     /** Where the map turned from lately, and how fast it turns, for each second. */
@@ -181,8 +213,7 @@ final class Mosaic {
             else if (visible && !square.smooth) edges.add(spot);
         }
         // Where nothing sharp can stand in, a quick picture comes first.
-        if (solid) rough.take();
-        else if (bare * 8 > seen.count() && !rough.covers(next)) rough.rough(land, next.sized((int) (next.width() * 1.3), (int) (next.height() * 1.3)).aligned(), Artist.HELPERS, 28, goal.leaves);
+        if (bare * 8 > seen.count() && !rough.covers(next)) rough.rough(land, next.sized((int) (next.width() * 1.3), (int) (next.height() * 1.3)).aligned(), Artist.HELPERS, 28, goal.leaves);
         // The map is about to turn, and then this is what turns.
         else if (held && missing == 0 && !rough.covers(next)) rough.rough(land, larger(next), Artist.HELPERS, 70, goal.leaves);
         else rough.take();
@@ -278,22 +309,31 @@ final class Mosaic {
 
     /** The heights of the land in view, for the player's marker and for clicks beside a cliff. */
     private void exact(Terrain land, View next) {
+        // Don't queue a trail of obsolete camera regions behind the terrain worker.
+        if (exacting) return;
         if (exact != null && exact.scale() == next.scale() && exact.sameAngle(next) && Math.abs(next.left(exact.x(), exact.z()) - next.width() / 2.0) < next.width() * 0.2
                 && Math.abs(next.top(exact.x(), exact.base(), exact.z()) - next.height() / 2.0) < next.height() * 0.2) return;
         exact = next;
         var view = next.sized((int) (next.width() * 1.4), (int) (next.height() * 1.4));
-        Surveyor.worker().execute(() -> { land.exact(view); land.trim(); });
+        exacting = true;
+        Surveyor.worker().execute(() -> {
+            try { land.exact(view); land.trim(); }
+            finally { exacting = false; }
+        });
     }
 
     // ---- Drawing ----
 
+    boolean loading() { return !solid && !relief.unsupported(); }
     void draw(GuiGraphicsExtractor g, View camera, int color) {
         relief.warm(g);
-        if (solid && (turning || goal == null || camera.scale() != goal.scale || !whole(camera))) {
+        // Never mix projected CPU tiles with the GPU model, or replace the model with a
+        // raster picture when the camera stops. The two paths have different sampling and depth.
+        if (solid) {
             relief.draw(g, camera, veil, color);
-            if (!turning && goal != null && camera.scale() == goal.scale && goal.angle(camera)) level(g, camera, goal, color);
             return;
         }
+        if (loading()) return;
         // From the least to the most fitting, so that the sharpest one is on top.
         if (turning || goal == null) {
             var view = rough.view();
@@ -372,6 +412,9 @@ final class Mosaic {
         making.clear();
         rough.clear();
         goal = null;
+        solid = false;
+        turning = settled = false;
+        last = exact = lastCamera = null;
         free.clear();
         for (int i = 0; i < sheets.size() * ACROSS * ACROSS; i++) free.add(i);
     }

@@ -26,6 +26,9 @@ public final class ItemTips {
             if (id != null) craftLines(id, recipe, needed, mc, lines);
         }
         lines.addAll(LootDisplay.sources(stack));
+        var paid = exiles.pages.AuctionHistory.paid(stack);
+        if (!paid.isEmpty() && !lines.isEmpty()) lines.addFirst(Component.literal("\u00a0"));
+        lines.addAll(0, paid);
         return lines;
     }
 

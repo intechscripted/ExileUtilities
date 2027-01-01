@@ -6,7 +6,7 @@ ExileUtilities is an open-source, client-side Fabric mod for MineBounds Exiles. 
 
 ![The new 3D map of the Exiles world (beta).](docs/previews/map-whole.jpg)
 
-**New in 1.15.0:** a much better [auction house](#auction-house) with price checks, the cheapest and most recent listings side by side, and quick buy. Double-click the [map](#exiles-map-and-minimap-beta) to set your waypoint.
+**New in 1.15.1:** the [auction house](#auction-house) remembers what you bought and sold, tells you when something sold, and warns you about worn items. Edit the coordinates of your waypoints on the [map](#exiles-map-and-minimap-beta), and scroll back through 10,000 chat messages.
 
 [![Mod JAR downloads](https://raw.githubusercontent.com/intechscripted/ExileUtilities/download-stats/downloads.svg "Mod JAR downloads across published releases; refreshed hourly")](https://github.com/intechscripted/ExileUtilities/releases)
 
@@ -14,7 +14,7 @@ ExileUtilities is an open-source, client-side Fabric mod for MineBounds Exiles. 
 
 ## Installation
 
-1. Download **ExileUtilities-1.15.0.jar** from [Releases](https://github.com/intechscripted/ExileUtilities/releases) under **Assets**. The SHA-256 checksum is attached alongside the download.
+1. Download **ExileUtilities-1.15.1.jar** from [Releases](https://github.com/intechscripted/ExileUtilities/releases) under **Assets**. The SHA-256 checksum is attached alongside the download.
 2. Install Minecraft **26.4.1**, Java **25+**, Fabric Loader **0.20.1+** and Fabric API for Minecraft 26.4.1.
 3. Close Minecraft, remove the previous ExileUtilities JAR (and any separate Exiles shared-waypoints helper) from your instance's `mods` folder, and place the new JAR there.
 4. Launch Fabric, press **Join MineBounds Exiles** on the title screen and type `/eu settings`.
@@ -35,7 +35,7 @@ The whole Exiles world is built into the mod, so there is nothing to explore fir
 - **Every place has details.** Click an icon for its drops, ores, shop items or flight routes, then choose **Set waypoint**. Click an item to see everywhere it comes from.
 - **Search and layers.** Search for places, mobs, items and ores. **Map Layers** shows or hides each kind of place, and **My crafts** shows where to get what your pinned crafts still need.
 - **Mine countdowns.** Each Elder Mine shows on the map when it opens or closes.
-- **Your waypoints.** Double-click a place or any spot to make it your waypoint; it replaces the one you had. Right-click the map to save one. **Waypoints** at the top lists them all, so you can edit or remove them. The places where you last died are saved as well.
+- **Your waypoints.** Double-click a place or any spot to make it your waypoint; it replaces the one you had. Right-click the map to save one. **Waypoints** at the top lists them all, so you can change their name, coordinates and colour or remove them. The places where you last died are saved as well.
 - **Minimap.** Choose round or square, 3D or 2D, whether it turns with you, and an arrow or your head as the marker. Drag it anywhere and resize it like the timers.
 
 ![Clicking a place on the map to see its details and set a waypoint.](docs/previews/map-areas.gif)
@@ -71,10 +71,15 @@ Point at an item in the auction house and press **J**. Its prices appear around 
 - **Quick buy.** Press **Buy** on any row and it is bought, from the main menu too. The mod first checks that the item and price are still the same. If an item costs at least twice its usual price, the button asks you once more.
 - **Refresh.** The round arrow in the corner loads the newest listings without leaving the menu. The one in the price check looks up the item again and marks what is new.
 - **Price of each** is shown under piles in the main menu.
+- **History.** To the left of the menu you see what you bought and sold, and for how much. Items you bought show **You paid** in their tooltip, so you know where to price them.
+- **Sold notification.** A short note tells you what sold and for how much. The server rarely says so itself, so when you open the auction house and your number of listings has changed, the mod looks through your listings once.
+- **Durability.** Worn items show how much is left, such as **Dur 60%**. Below 75%, **Buy** asks for a second click.
 
 ![An item's price check with its cheapest and most recent listings around the auction house; seller names are hidden.](docs/previews/auction-prices.png)
 
-**J** also works on items in your inventory and in the item list, and `/eu ah Waves Rod` searches by name. Switch **Auction price lists** and **Quick buy button** on or off in **/eu settings > Item list**.
+<img src="docs/previews/auction-history.png" width="220" alt="The history with example purchases and sales, and the price of one of each.">
+
+**J** also works on items in your inventory and in the item list, and `/eu ah Waves Rod` searches by name. Switch **Auction price lists**, **Quick buy button** and **Sold notification** on or off in **/eu settings > Item list**.
 
 ### Item list
 
@@ -96,7 +101,7 @@ Hover an item to see its runed crafting recipe, what it is needed for, and which
 
 ### Custom chat tabs and alerts
 
-Separate trading, guild, private messages and events into tabs, or create your own. Rules can include and exclude keywords, users and categories; messages can appear in multiple tabs. Use per-tab timestamps and unread counts, configure alerts for keywords or personal mentions, and optionally filter matches from General. History can carry across instances during your session.
+Separate trading, guild, private messages and events into tabs, or create your own. Rules can include and exclude keywords, users and categories; messages can appear in multiple tabs. Use per-tab timestamps and unread counts, configure alerts for keywords or personal mentions, and optionally filter matches from General. The last 10,000 messages are kept, so older ones no longer disappear when chat is busy, and they can carry across instances during your session.
 
 ![Switch between the General, Trading, Guild, Private Messages and Events chat tabs.](docs/previews/custom-chat-tabs.gif)
 

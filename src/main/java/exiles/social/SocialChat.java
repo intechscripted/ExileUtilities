@@ -120,7 +120,8 @@ public final class SocialChat {
         if(e==null)return true;
         return (e.reason.isEmpty()||e.revealed)&&(!c().tabs||c().tabRules.stream().noneMatch(r->r.route&&matches(r,e)));
     }
-    public static int limit(int vanilla){return on()?c().history:vanilla;}
+    /** Nothing may be thrown away while the player is between two lobbies. */
+    public static int limit(int vanilla){return on()?c().history:Math.max(vanilla,c().history);}
     static void refresh(){
         if(!on())return;
         while(history.size()>c().history){var old=history.removeFirst();index.remove(old.msg);}

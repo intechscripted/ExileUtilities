@@ -129,6 +129,7 @@ public final class MapBook {
     static String replace(Point old, Point next) {
         int at = data.points.indexOf(old);
         if (at < 0) return add(next);
+        for (int i = 0; i < data.points.size(); i++) if (i != at && !data.points.get(i).death() && data.points.get(i).at(next.x(), next.y(), next.z())) return "This coordinate already has a waypoint.";
         data.points.set(at, next);
         return save();
     }

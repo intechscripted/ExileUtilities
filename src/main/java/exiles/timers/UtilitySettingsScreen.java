@@ -252,6 +252,7 @@ public final class UtilitySettingsScreen extends Screen {
         feature("Auction key on items", "Searches auctions for the item under the mouse", AH_KEY);
         feature("Auction price lists", "Next to the auction menu: a refresh button, the cheapest and newest listings of an item, and its average price. Off: the key fills in the menu's own search.", AUCTION_LISTS);
         feature("Quick buy button", "A Buy button on each auction listing. One click buys it. Only when it costs at least twice the usual price of your last search does it ask for a second click.", QUICK_BUY);
+        feature("Sold notification", "A short note at the top right when one of your listings was sold. The server rarely says so itself, so the mod compares your listings each time you open the auction house.", SALE_NOTICE);
         setting("Item card place and size", "Reset", "In your inventory, drag the card by any empty part. Drag the square at its corner to resize it.", () -> {
             Settings.active.withCard(Settings.Card.NORMAL).save();
             refresh("The item card is back to normal.");

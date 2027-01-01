@@ -114,15 +114,22 @@ public final class ItemWiki {
             return auction?AuctionSearch.open(mc,WikiItems.itemName(unlockId)):show(screen,unlockRoute(unlockId));
         ItemStack stack=hoveredStack(screen,mc);
         if(stack.isEmpty())return false;
+        if(auction)return AuctionSearch.open(mc,itemName(stack),stack);
+        return show(screen,route(slug(stack),stack.getHoverName().getString(),modelId(stack)));
+    }
+    private static String modelId(ItemStack stack){
         var model=stack.get(DataComponents.ITEM_MODEL);
-        String modelId=model!=null && model.getNamespace().equals("nexo")?model.getPath():"";
-        String name=stack.getHoverName().getString();
-        String slug=WikiItems.byId(modelId);
+        return model!=null && model.getNamespace().equals("nexo")?model.getPath():"";
+    }
+    private static String slug(ItemStack stack){
+        String slug=WikiItems.byId(modelId(stack));
         if(slug==null)slug=LootDisplay.wikiSlug(stack);
-        if(slug==null)slug=WikiItems.resolve(name);
-        if(auction)return AuctionSearch.open(mc,WikiItems.itemName(slug!=null?slug:name),stack);
-        String page=route(slug,name,modelId);
-        return show(screen,page);
+        return slug!=null?slug:WikiItems.resolve(stack.getHoverName().getString());
+    }
+    /** What the auction house calls this item. The server draws the names of its items elsewhere, so their own ones can be empty. */
+    static String itemName(ItemStack stack){
+        String slug=slug(stack);
+        return WikiItems.itemName(slug!=null?slug:stack.getHoverName().getString());
     }
     /** The item under the mouse, in a slot or in a dialog. */
     public static ItemStack hoveredStack(Screen screen,Minecraft mc){

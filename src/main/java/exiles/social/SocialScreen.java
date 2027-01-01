@@ -37,7 +37,7 @@ public final class SocialScreen extends Screen {
                 p.action("Edit and reorder tabs",()->p.rules("Chat tabs",cfg().tabRules));
                 p.link("Hidden messages",SocialScreen::hidden);
                 p.link("Chat preferences",v->{
-                    v.field("History (10-1000)",()->""+cfg().history,t->{try{cfg().history=Math.clamp(Integer.parseInt(t),10,1000);}catch(NumberFormatException ignored){}});
+                    v.field("Messages kept",()->""+cfg().history,t->{try{cfg().history=Math.clamp(Integer.parseInt(t),10,SocialConfig.MOST);}catch(NumberFormatException ignored){}});
                     v.toggle("Alert on hidden messages",()->cfg().alertHidden,t->cfg().alertHidden=t);
                     v.toggle("Allow multiple alerts",()->cfg().multipleAlerts,t->cfg().multipleAlerts=t);
                     v.link("Clear local chat history",confirm->confirm.action("Confirm clear history",()->{
